@@ -205,6 +205,9 @@ function TrackContent() {
                   <div style={{ flex:1 }}>
                     <div style={{ fontSize:11, color:'rgba(168,197,181,0.5)', fontWeight:600, letterSpacing:'1px', marginBottom:2 }}>ASSIGNED DRIVER</div>
                     <div style={{ fontSize:14, fontWeight:700, color:'#fff' }}>{request.driver_name}</div>
+                    {request.driver_vehicle_number && (
+                      <div style={{ fontSize:12, color:'#D4A84B', fontWeight:600, marginTop:2 }}>🚘 {request.driver_vehicle_number}</div>
+                    )}
                   </div>
                   {request.driver_phone && (
                     <a href={`tel:${request.driver_phone}`} style={{ padding:'6px 14px', borderRadius:8, background:'rgba(196,150,60,0.2)', border:'1px solid rgba(196,150,60,0.35)', color:'#D4A84B', fontSize:12, fontWeight:700, textDecoration:'none', flexShrink:0 }}>
