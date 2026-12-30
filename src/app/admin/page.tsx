@@ -718,8 +718,8 @@ export default function AdminPage() {
                             body: JSON.stringify({ is_active: isCurrentlyActive ? false : true }),
                           }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
                         }}
-                        style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #fde68a', background:'#fefce8', color:'#92400e', fontSize:12, cursor:'pointer', fontWeight:600, flexShrink:0 }}>
-                        Off Duty
+                        style={{ padding:'6px 12px', borderRadius:8, border:`1.5px solid ${drv.is_active !== 0 ? '#fde68a' : '#bbf7d0'}`, background: drv.is_active !== 0 ? '#fefce8' : '#f0fdf4', color: drv.is_active !== 0 ? '#92400e' : '#166534', fontSize:12, cursor:'pointer', fontWeight:600, flexShrink:0 }}>
+                        {drv.is_active !== 0 ? 'Off Duty' : 'On Duty'}
                       </button>
                       <button
                         onClick={() => {
