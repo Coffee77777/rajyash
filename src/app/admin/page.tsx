@@ -123,6 +123,7 @@ export default function AdminPage() {
   const [assignErr, setAssignErr]         = useState('');
   const [statusErr, setStatusErr]         = useState('');
   const [noteErr, setNoteErr]             = useState('');
+  const [copiedLink, setCopiedLink]       = useState(false);
   const PER_PAGE = 25;
 
   useEffect(() => {
@@ -1458,10 +1459,11 @@ ${photoHtml?`<div class="sec"><div class="sec-title">Photos</div><div class="pho
                           padding:'7px 14px', borderRadius:8, background:'#25D366', color:'#fff',
                           fontSize:12, fontWeight:700, textDecoration:'none', display:'flex', alignItems:'center', gap:5,
                         }}>WhatsApp</a>
-                        <button onClick={()=>navigator.clipboard.writeText(trackUrl)} style={{
-                          padding:'7px 12px', borderRadius:8, border:'1.5px solid #bbf7d0',
-                          background:'#fff', color:'#166534', fontSize:12, cursor:'pointer', fontWeight:600,
-                        }}>Copy</button>
+                        <button onClick={()=>{ navigator.clipboard.writeText(trackUrl); setCopiedLink(true); setTimeout(()=>setCopiedLink(false), 2000); }} style={{
+                          padding:'7px 12px', borderRadius:8, border:`1.5px solid ${copiedLink?'#22c55e':'#bbf7d0'}`,
+                          background: copiedLink?'#f0fdf4':'#fff', color: copiedLink?'#15803d':'#166534', fontSize:12, cursor:'pointer', fontWeight:600,
+                          transition:'all 0.2s',
+                        }}>{copiedLink ? '✓ Copied!' : 'Copy'}</button>
                       </div>
                     </div>
                   );
