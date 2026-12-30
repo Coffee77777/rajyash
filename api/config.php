@@ -2,10 +2,10 @@
 // ── Rajyash API — config & helpers ──────────────────────────────
 // Never commit .env — credentials come from environment or .env.local
 
-$host = getenv('DB_HOST') ?: '127.0.0.1';
+$host = getenv('DB_HOST') ?: 'localhost';
 $db   = getenv('DB_NAME') ?: 'u721015971_rajyash';
 $user = getenv('DB_USER') ?: 'u721015971_rajyash';
-$pass = getenv('DB_PASS') ?: '';
+$pass = getenv('DB_PASS') ?: 'Rajyash&2025';
 $jwt_secret = getenv('JWT_SECRET') ?: 'change_me_in_production';
 
 // ── CORS ─────────────────────────────────────────────────────────
