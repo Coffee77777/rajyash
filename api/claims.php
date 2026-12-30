@@ -29,7 +29,7 @@ if ($method === 'GET') {
     // Return all pending/claimed claims for this captain, with full request details
     $stmt = $pdo->prepare("
         SELECT rc.id as claim_id, rc.status as claim_status, rc.claimed_at,
-               r.id, r.food_type, r.food_items, r.food_count, r.approx_kg, r.pickup_address,
+               r.id as request_id, r.food_type, r.food_items, r.food_count, r.approx_kg, r.pickup_address,
                r.pickup_lat, r.pickup_lng, r.ready_by, r.status as request_status, r.created_at,
                dn.name as donor_name, dn.phone as donor_phone,
                t.id as trip_id, t.sub_driver_name, t.sub_driver_phone, t.status as trip_status
