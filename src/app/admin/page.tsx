@@ -377,7 +377,7 @@ export default function AdminPage() {
   <div class="sec-title">Food Details</div>
   <div class="grid">
     <div class="f"><label>Food Type</label><span>${req.food_type}</span></div>
-    <div class="f"><label>Serves</label><span>${req.approx_kg?`~${req.approx_kg} people`:'—'}</span></div>
+    <div class="f"><label>Serves</label><span>${req.approx_kg?`~${Math.round(Number(req.approx_kg))} people`:'—'}</span></div>
     <div class="f"><label>Ready By</label><span>${req.ready_by?new Date(req.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</span></div>
     <div class="f"><label>Submitted On</label><span>${req.created_at?new Date(req.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</span></div>
   </div>
@@ -1097,8 +1097,8 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                     <div>
                       <div style={{ fontWeight:700, color:'#0f172a', fontSize:14 }}>{req.donor_name}</div>
                       <div style={{ color:'#64748b', fontSize:13, marginTop:1 }}>
-                        {req.food_type}
-                        {req.approx_kg ? <span style={{ color:'#94a3b8' }}> · {req.approx_kg} serves</span> : ''}
+                        {req.food_type && req.food_type !== 'Not specified' ? req.food_type : <span style={{ color:'#cbd5e1' }}>—</span>}
+                        {req.approx_kg ? <span style={{ color:'#94a3b8' }}> · {Math.round(Number(req.approx_kg))} serves</span> : ''}
                       </div>
                       <div style={{ color:'#94a3b8', fontSize:12, marginTop:2, display:'flex', alignItems:'center', gap:4 }}>
                         <span>📍</span>{req.pickup_address}
@@ -1420,9 +1420,9 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                   {[
                     { label:'Donor / Organisation', value: req.donor_name, span: false },
                     { label:'Phone', value: req.donor_phone || '—', link: req.donor_phone ? `tel:${req.donor_phone}` : undefined, span: false },
-                    { label:'Food Type', value: req.food_type, span: false },
+                    { label:'Food Type', value: (req.food_type && req.food_type !== 'Not specified') ? req.food_type : '—', span: false },
                     { label:'No. of Dishes', value: req.food_count ? String(req.food_count) : '—', span: false },
-                    { label:'Serves', value: req.approx_kg ? `~${req.approx_kg} people` : '—', span: false },
+                    { label:'Serves', value: req.approx_kg ? `~${Math.round(Number(req.approx_kg))} people` : '—', span: false },
                     { label:'Donor Address', value: req.donor_address || '—', span: true },
                     { label:'Pickup Address', value: req.pickup_address, span: true, mapsUrl: (req.pickup_lat && req.pickup_lng) ? `https://www.google.com/maps?q=${req.pickup_lat},${req.pickup_lng}` : undefined },
                     { label:'Ready By', value: req.ready_by ? new Date(req.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—', span: false },
