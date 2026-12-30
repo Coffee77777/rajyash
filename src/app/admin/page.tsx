@@ -176,10 +176,15 @@ export default function AdminPage() {
     return () => clearInterval(iv);
   }, [token]);
 
-  // K — tab title shows pending count
+  // K — tab title shows pending count; recalculate whenever requests change or tab regains focus
   useEffect(() => {
-    const pending = requests.filter(r => r.status === 'requested').length;
-    document.title = pending > 0 ? `(${pending}) Admin · Rajyash` : 'Admin · Rajyash';
+    function updateTitle() {
+      const pending = requests.filter(r => r.status === 'requested').length;
+      document.title = pending > 0 ? `(${pending}) Admin · Rajyash` : 'Admin · Rajyash';
+    }
+    updateTitle();
+    document.addEventListener('visibilitychange', updateTitle);
+    return () => document.removeEventListener('visibilitychange', updateTitle);
   }, [requests]);
 
   async function fetchNotes(requestId: number) {
