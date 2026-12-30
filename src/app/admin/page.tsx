@@ -185,10 +185,11 @@ export default function AdminPage() {
       const d = await res.json();
       if (!res.ok) { setDriverErr(d.error || 'Failed to create driver'); return; }
       // 2. Create drivers record
-      await fetch(`${API}/drivers.php`, {
+      const res2 = await fetch(`${API}/drivers.php`, {
         method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
         body: JSON.stringify({ user_id: d.id, vehicle_number: driverForm.vehicle_number }),
       });
+      if (!res2.ok) { const d2 = await res2.json(); setDriverErr(d2.error || 'Driver user created but profile setup failed'); return; }
       setDriverCreated({ name: driverForm.name, phone: driverForm.phone, password: driverForm.password });
       setDriverModal(false);
       setDriverForm({ name:'', phone:'', password:'', vehicle_number:'' });

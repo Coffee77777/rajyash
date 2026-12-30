@@ -73,9 +73,16 @@ if ($action === 'register') {
     }
 
     // Check duplicate phone
-    $chk = $pdo->prepare("SELECT id FROM users WHERE phone = ? LIMIT 1");
+    $chk = $pdo->prepare("SELECT id, role FROM users WHERE phone = ? LIMIT 1");
     $chk->execute([$phone]);
-    if ($chk->fetch()) jsonOut(['error' => 'Phone number already registered'], 409);
+    $existing = $chk->fetch();
+    if ($existing) {
+        if ($existing['role'] === $role) {
+            jsonOut(['error' => 'Phone number already registered'], 409);
+        } else {
+            jsonOut(['error' => 'Phone number already registered as ' . $existing['role']], 409);
+        }
+    }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
     $pdo->prepare(
