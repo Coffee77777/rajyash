@@ -101,7 +101,25 @@ if ($method === 'PUT') {
             ->execute([trim($body['name']), $id]);
     }
 
-    auditLog($pdo, $me['sub'], 'update_driver', 'users', $id, $body);
+    if (!empty($body['phone'])) {
+        $newPhone = preg_replace('/\D/', '', trim($body['phone']));
+        if (strlen($newPhone) < 7) jsonOut(['error' => 'Invalid phone number'], 400);
+        // Check if phone is taken by another user
+        $chkPhone = $pdo->prepare("SELECT id FROM users WHERE phone = ? AND id != ? LIMIT 1");
+        $chkPhone->execute([$newPhone, $id]);
+        if ($chkPhone->fetch()) jsonOut(['error' => 'Phone number already in use'], 409);
+        $pdo->prepare("UPDATE users SET phone = ? WHERE id = ?")
+            ->execute([$newPhone, $id]);
+    }
+
+    if (!empty($body['password'])) {
+        if (strlen($body['password']) < 6) jsonOut(['error' => 'Password must be at least 6 characters'], 400);
+        $hash = password_hash($body['password'], PASSWORD_DEFAULT);
+        $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?")
+            ->execute([$hash, $id]);
+    }
+
+    auditLog($pdo, $me['sub'], 'update_driver', 'users', $id, array_diff_key($body, ['password' => '']));
     jsonOut(['success' => true]);
 }
 

@@ -106,8 +106,11 @@ export default function AdminPage() {
   const [notes, setNotes]           = useState<{id:number;note:string;created_at:string;admin_name:string}[]>([]);
   const [noteText, setNoteText]     = useState('');
   const [savingNote, setSavingNote] = useState(false);
-  const [editVehicleId, setEditVehicleId] = useState<number|null>(null);
-  const [editVehicleVal, setEditVehicleVal] = useState('');
+  const [editDriverId, setEditDriverId] = useState<number|null>(null);
+  const [editDriverForm, setEditDriverForm] = useState({ name:'', phone:'', vehicle_number:'', password:'' });
+  const [editDriverErr, setEditDriverErr] = useState('');
+  const [editDriverSaving, setEditDriverSaving] = useState(false);
+  const [showEditPassword, setShowEditPassword] = useState(false);
   const [driverModal, setDriverModal]   = useState(false);
   const [driverForm, setDriverForm]     = useState({ name:'', phone:'', password:'', vehicle_number:'' });
   const [driverSaving, setDriverSaving] = useState(false);
@@ -685,39 +688,16 @@ export default function AdminPage() {
                           {drv.vehicle_number ? <span style={{ color:'#94a3b8' }}> · {drv.vehicle_number}</span> : <span style={{ color:'#cbd5e1' }}> · no vehicle#</span>}
                         </div>
                       </div>
-                      {editVehicleId === drv.id ? (
-                        <div style={{ display:'flex', gap:6, alignItems:'center' }}>
-                          <input
-                            autoFocus
-                            value={editVehicleVal}
-                            onChange={e => setEditVehicleVal(e.target.value)}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') {
-                                fetch(`${API}/drivers.php?id=${drv.id}`, {
-                                  method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
-                                  body: JSON.stringify({ vehicle_number: editVehicleVal }),
-                                }).then(r => { if(!r.ok) alert('Save failed'); setEditVehicleId(null); fetchAll(token!); });
-                              }
-                              if (e.key === 'Escape') setEditVehicleId(null);
-                            }}
-                            placeholder="e.g. GJ-01-AB-1234"
-                            style={{ padding:'5px 10px', borderRadius:8, border:'1.5px solid #0F3D1F', fontSize:12, width:140, outline:'none', fontFamily:'inherit' }}
-                          />
-                          <button onClick={() => {
-                            fetch(`${API}/drivers.php?id=${drv.id}`, {
-                              method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
-                              body: JSON.stringify({ vehicle_number: editVehicleVal }),
-                            }).then(r => { if(!r.ok) alert('Save failed'); setEditVehicleId(null); fetchAll(token!); });
-                          }} style={{ padding:'5px 10px', borderRadius:8, border:'none', background:'#0F3D1F', color:'#fff', fontSize:12, cursor:'pointer', fontWeight:600 }}>Save</button>
-                          <button onClick={() => setEditVehicleId(null)} style={{ padding:'5px 8px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#94a3b8', fontSize:12, cursor:'pointer' }}>✕</button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => { setEditVehicleId(drv.id); setEditVehicleVal(drv.vehicle_number || ''); }}
-                          style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500, flexShrink:0 }}>
-                          Edit
-                        </button>
-                      )}
+                      <button
+                        onClick={() => {
+                          setEditDriverId(drv.id);
+                          setEditDriverForm({ name: drv.name, phone: drv.phone, vehicle_number: drv.vehicle_number || '', password: '' });
+                          setEditDriverErr('');
+                          setShowEditPassword(false);
+                        }}
+                        style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500, flexShrink:0 }}>
+                        Edit
+                      </button>
                       <button
                         onClick={() => {
                           const isCurrentlyActive = drv.is_active !== 0;
@@ -1577,6 +1557,100 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* ── Edit Driver Modal ── */}
+      {editDriverId !== null && (() => {
+        const drv = drivers.find(d => d.id === editDriverId);
+        if (!drv) return null;
+        async function saveEditDriver() {
+          setEditDriverErr('');
+          if (!editDriverForm.name.trim()) { setEditDriverErr('Name is required'); return; }
+          if (!editDriverForm.phone.trim()) { setEditDriverErr('Phone is required'); return; }
+          if (editDriverForm.password && editDriverForm.password.length < 6) { setEditDriverErr('Password must be at least 6 characters'); return; }
+          setEditDriverSaving(true);
+          try {
+            const body: Record<string,string> = {
+              name: editDriverForm.name.trim(),
+              phone: editDriverForm.phone.trim(),
+              vehicle_number: editDriverForm.vehicle_number.trim(),
+            };
+            if (editDriverForm.password) body.password = editDriverForm.password;
+            const res = await fetch(`${API}/drivers.php?id=${editDriverId}`, {
+              method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+              body: JSON.stringify(body),
+            });
+            const d = await res.json();
+            if (!res.ok) { setEditDriverErr(d.error || 'Save failed'); return; }
+            setEditDriverId(null);
+            fetchAll(token!);
+          } finally { setEditDriverSaving(false); }
+        }
+        return (
+          <div style={{ position:'fixed', inset:0, background:'rgba(15,23,42,0.6)', backdropFilter:'blur(12px)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:200, padding:24 }}
+            onClick={() => setEditDriverId(null)}>
+            <div style={{ background:'#fff', borderRadius:24, padding:'36px', width:'100%', maxWidth:440, boxShadow:'0 40px 80px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
+              <div style={{ display:'flex', alignItems:'flex-start', gap:14, marginBottom:24 }}>
+                <div style={{ width:48, height:48, borderRadius:14, background:'#f0fdf4', border:'1.5px solid #bbf7d0', display:'flex', alignItems:'center', justifyContent:'center', fontSize:22, flexShrink:0 }}>✏️</div>
+                <div>
+                  <h2 style={{ fontSize:18, fontWeight:800, color:'#0f172a', margin:0 }}>Edit Driver</h2>
+                  <p style={{ color:'#64748b', fontSize:13, margin:'4px 0 0' }}>{drv.name}</p>
+                </div>
+              </div>
+              <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+                {[
+                  { key:'name', label:'Full Name', type:'text', placeholder:'e.g. Ramesh Patel' },
+                  { key:'phone', label:'Phone Number', type:'tel', placeholder:'e.g. 9876543210' },
+                  { key:'vehicle_number', label:'Vehicle Number', type:'text', placeholder:'e.g. GJ-01-AB-1234' },
+                ].map(f => (
+                  <div key={f.key}>
+                    <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>{f.label}</label>
+                    <input
+                      type={f.type} placeholder={f.placeholder}
+                      value={editDriverForm[f.key as keyof typeof editDriverForm]}
+                      onChange={e => setEditDriverForm(p => ({...p, [f.key]: e.target.value}))}
+                      style={{ ...inp }}
+                      onFocus={e=>{e.target.style.borderColor='#1B5E38';e.target.style.boxShadow='0 0 0 3px rgba(27,94,56,0.1)';}}
+                      onBlur={e=>{e.target.style.borderColor='#e2e8f0';e.target.style.boxShadow='none';}}
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>New Password <span style={{ fontWeight:400, textTransform:'none', letterSpacing:0 }}>(leave blank to keep current)</span></label>
+                  <div style={{ position:'relative' }}>
+                    <input
+                      type={showEditPassword ? 'text' : 'password'} placeholder="Min. 6 characters"
+                      value={editDriverForm.password}
+                      onChange={e => setEditDriverForm(p => ({...p, password: e.target.value}))}
+                      style={{ ...inp, paddingRight: 44 }}
+                      onFocus={e=>{e.target.style.borderColor='#1B5E38';e.target.style.boxShadow='0 0 0 3px rgba(27,94,56,0.1)';}}
+                      onBlur={e=>{e.target.style.borderColor='#e2e8f0';e.target.style.boxShadow='none';}}
+                    />
+                    <button type="button" onClick={() => setShowEditPassword(p => !p)}
+                      style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'#6B7280', fontSize:16, padding:4, lineHeight:1 }}>
+                      {showEditPassword ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              {editDriverErr && (
+                <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'10px 14px', color:'#dc2626', fontSize:13, marginTop:14 }}>
+                  ⚠️ {editDriverErr}
+                </div>
+              )}
+              <div style={{ display:'flex', gap:10, marginTop:24 }}>
+                <button onClick={() => setEditDriverId(null)} style={{ flex:1, padding:'12px', borderRadius:10, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', cursor:'pointer', fontSize:14, fontWeight:500 }}>Cancel</button>
+                <button onClick={saveEditDriver} disabled={editDriverSaving} style={{
+                  flex:2, padding:'12px', borderRadius:10, border:'none',
+                  background:'linear-gradient(135deg,#0F3D1F,#1B5E38)',
+                  color:'#fff', fontWeight:700, cursor:'pointer', fontSize:14,
+                  boxShadow:'0 4px 16px rgba(10,46,30,0.25)',
+                  opacity:editDriverSaving?0.7:1,
+                }}>{editDriverSaving ? 'Saving…' : 'Save Changes'}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );
