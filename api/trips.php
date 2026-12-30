@@ -59,7 +59,9 @@ if ($method === 'GET') {
         // Driver: list their own active trips (driver_id = me.sub)
         $stmt = $pdo->prepare("
             SELECT t.id, t.status, t.created_at, t.sub_driver_name, t.sub_driver_phone,
-                   r.food_type, r.approx_kg, r.pickup_address, r.pickup_lat, r.pickup_lng, r.ready_by,
+                   t.pickup_photo, t.delivery_photo,
+                   r.id AS request_id, r.food_type, r.food_items, r.food_count,
+                   r.approx_kg, r.pickup_address, r.pickup_lat, r.pickup_lng, r.ready_by,
                    don.name AS donor_name, don.phone AS donor_phone, don.address AS donor_address
             FROM trips t
             JOIN requests r   ON r.id   = t.request_id

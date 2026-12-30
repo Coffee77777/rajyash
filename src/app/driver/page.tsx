@@ -275,7 +275,7 @@ export default function DriverPage() {
         setPickupModal(null);
         setPickupPhoto(null);
         setPickupPreview(null);
-        fetchTrips(token!);
+        await fetchTrips(token!);
         if (action.next === 'ride_started') {
           const mapsUrl = (trip.pickup_lat && trip.pickup_lng)
             ? `https://www.google.com/maps/dir/?api=1&destination=${trip.pickup_lat},${trip.pickup_lng}`
@@ -343,7 +343,7 @@ export default function DriverPage() {
         setDeliveryModal(null);
         setDeliveryPhotos([]);
         setDeliveryPreviews([]);
-        fetchTrips(token!);
+        await fetchTrips(token!);
       } else {
         const errData = await res.json().catch(() => ({}));
         setDeliveryErr((errData as {error?: string}).error || 'Action failed, please try again');
