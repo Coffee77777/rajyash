@@ -19,7 +19,7 @@ $stmt = $pdo->prepare("
     SELECT
         COUNT(*) AS total,
         SUM(status IN ('delivered','closed')) AS delivered,
-        SUM(COALESCE(approx_kg, 0)) AS kg_rescued,
+        SUM(CASE WHEN status IN ('delivered','closed') THEN COALESCE(approx_kg, 0) ELSE 0 END) AS kg_rescued,
         SUM(status IN ('assigned','accepted','ride_started','picked_up')) AS active
     FROM requests
     WHERE created_at >= ?
@@ -32,7 +32,7 @@ $stmt = $pdo->query("
     SELECT
         COUNT(*) AS total,
         SUM(status IN ('delivered','closed')) AS delivered,
-        SUM(COALESCE(approx_kg, 0)) AS kg_rescued
+        SUM(CASE WHEN status IN ('delivered','closed') THEN COALESCE(approx_kg, 0) ELSE 0 END) AS kg_rescued
     FROM requests
 ");
 $allTime = $stmt->fetch();
