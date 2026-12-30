@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { useLang } from '../../contexts/LanguageContext';
 import LanguageSelector from '../../components/LanguageSelector';
+import { t } from '../../lib/translations';
 
 function playNotificationSound() {
   try {
@@ -70,11 +71,11 @@ const STEPS = [
   { status: 'delivered',    label: 'Delivered',    icon: '✅' },
 ];
 
-const NEXT_ACTION: Record<string, { label: string; next: string; color: string }> = {
-  assigned:     { label: 'Start Ride',      next: 'ride_started', color: '#f97316' },
-  accepted:     { label: 'Start Ride',      next: 'ride_started', color: '#f97316' },
-  ride_started: { label: 'Mark Picked Up',  next: 'picked_up',    color: '#06b6d4' },
-  picked_up:    { label: 'Mark Delivered',  next: 'delivered',    color: '#22c55e' },
+const NEXT_ACTION: Record<string, { labelKey: string; next: string; color: string }> = {
+  assigned:     { labelKey: 'driver.startRide',     next: 'ride_started', color: '#f97316' },
+  accepted:     { labelKey: 'driver.startRide',     next: 'ride_started', color: '#f97316' },
+  ride_started: { labelKey: 'driver.markPickedUp',  next: 'picked_up',    color: '#06b6d4' },
+  picked_up:    { labelKey: 'driver.markDelivered', next: 'delivered',    color: '#22c55e' },
 };
 
 export default function DriverPage() {
@@ -495,15 +496,15 @@ export default function DriverPage() {
           <div style={{ width: '100%', maxWidth: 380 }}>
             <div style={{ marginBottom: 36 }}>
               <h1 style={{ fontSize: 30, fontWeight: 900, color: '#0F3D1F', letterSpacing: '-0.8px', marginBottom: 6 }}>
-                Welcome back
+                {t(lang, 'driver.welcome')}
               </h1>
-              <p style={{ color: '#6B8A7A', fontSize: 14 }}>Sign in to your driver dashboard</p>
+              <p style={{ color: '#6B8A7A', fontSize: 14 }}>{t(lang, 'driver.subtitle')}</p>
             </div>
 
             <form onSubmit={handleLogin}>
               <div style={{ marginBottom: 18 }}>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B5E38', letterSpacing: '0.5px', marginBottom: 7, textTransform: 'uppercase' }}>
-                  Phone Number
+                  {t(lang, 'driver.phone')}
                 </label>
                 <input
                   type="tel" required value={phone} onChange={e => setPhone(e.target.value)}
@@ -522,7 +523,7 @@ export default function DriverPage() {
 
               <div style={{ marginBottom: 28 }}>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B5E38', letterSpacing: '0.5px', marginBottom: 7, textTransform: 'uppercase' }}>
-                  Password
+                  {t(lang, 'driver.password')}
                 </label>
                 <div style={{ position: 'relative' }}>
                   <input
@@ -567,12 +568,12 @@ export default function DriverPage() {
                 boxShadow: logging ? 'none' : '0 4px 20px rgba(249,115,22,0.35)',
                 transition: 'all 0.2s',
               }}>
-                {logging ? 'Signing in…' : 'Sign In to Driver Portal →'}
+                {t(lang, logging ? 'driver.signingIn' : 'driver.signin')}
               </button>
             </form>
 
             <p style={{ textAlign: 'center', fontSize: 12, color: '#A8B5AD', marginTop: 24 }}>
-              Driver access only · Contact admin for credentials
+              {t(lang, 'driver.accessOnly')}
             </p>
           </div>
         </div>
@@ -598,11 +599,6 @@ export default function DriverPage() {
     delivered:    { bg:'#f0fdf4', text:'#166534', dot:'#22c55e' },
     cancelled:    { bg:'#f9fafb', text:'#4b5563', dot:'#9ca3af' },
   };
-  const TRIP_STATUS_LABEL: Record<string, string> = {
-    assigned:'Assigned', accepted:'Accepted', ride_started:'On the Way',
-    picked_up:'Picked Up', delivered:'Delivered', cancelled:'Cancelled',
-  };
-
   return (
     <div style={{ minHeight:'100vh', background:'#f1f5f9', fontFamily:'Inter,system-ui,sans-serif', overflowX:'hidden', width:'100%' }}>
       <style>{`
@@ -626,7 +622,7 @@ export default function DriverPage() {
           <div style={{ width:1, height:24, background:'#e2e8f0', flexShrink:0 }}/>
           <div style={{ minWidth:0 }}>
             <div style={{ fontWeight:700, color:'#0f172a', fontSize:13, lineHeight:1.1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{driverName || 'Driver'}</div>
-            <div style={{ fontSize:10, color:'#94a3b8' }}>Driver Portal</div>
+            <div style={{ fontSize:10, color:'#94a3b8' }}>{t(lang, 'driver.portal')}</div>
           </div>
         </div>
         <div style={{ display:'flex', gap:6, alignItems:'center', flexShrink:0 }}>
@@ -652,13 +648,13 @@ export default function DriverPage() {
           <div style={{ background:'#fff', borderBottom:'1px solid #e2e8f0', padding:'10px 16px' }}>
             <div style={{ maxWidth:640, margin:'0 auto', display:'flex', gap:0 }}>
               {[
-                { label:'Active', val: active, color:'#f97316', bg:'#fff7ed' },
-                { label:'This Month', val: thisMonth, color:'#6366f1', bg:'#eef2ff' },
-                { label:'Total Done', val: total, color:'#22c55e', bg:'#f0fdf4' },
+                { labelKey:'driver.active', val: active, color:'#f97316', bg:'#fff7ed' },
+                { labelKey:'driver.thisMonth', val: thisMonth, color:'#6366f1', bg:'#eef2ff' },
+                { labelKey:'driver.totalDone', val: total, color:'#22c55e', bg:'#f0fdf4' },
               ].map((s,i,arr) => (
-                <div key={s.label} style={{ flex:1, textAlign:'center', padding:'6px 0', borderRight: i<arr.length-1 ? '1px solid #f1f5f9' : 'none' }}>
+                <div key={s.labelKey} style={{ flex:1, textAlign:'center', padding:'6px 0', borderRight: i<arr.length-1 ? '1px solid #f1f5f9' : 'none' }}>
                   <div style={{ fontSize:20, fontWeight:900, color:s.color, lineHeight:1 }}>{s.val}</div>
-                  <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600, marginTop:2, textTransform:'uppercase', letterSpacing:'0.5px' }}>{s.label}</div>
+                  <div style={{ fontSize:10, color:'#94a3b8', fontWeight:600, marginTop:2, textTransform:'uppercase', letterSpacing:'0.5px' }}>{t(lang, s.labelKey)}</div>
                 </div>
               ))}
             </div>
@@ -676,7 +672,7 @@ export default function DriverPage() {
             <div style={{ marginBottom:28 }}>
               <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
                 <div style={{ fontSize:11, fontWeight:700, letterSpacing:'1.5px', color:'#166534', textTransform:'uppercase' }}>
-                  Available Requests
+                  {t(lang, 'driver.availableReqs')}
                 </div>
                 <div style={{ background:'#22c55e', color:'#fff', fontSize:11, fontWeight:800, borderRadius:20, padding:'2px 8px', lineHeight:1.4 }}>
                   {pending.length}
@@ -724,9 +720,9 @@ export default function DriverPage() {
 
                         {/* Details */}
                         <div style={{ background:'#f8fafc', borderRadius:12, padding:'12px 14px', marginBottom:14, display:'flex', flexDirection:'column', gap:8 }}>
-                          <DetailRow icon="👤" label="Donor" value={claim.donor_name} badge={claim.donor_phone} />
-                          <DetailRow icon="📍" label="Pickup" value={claim.pickup_address} />
-                          <DetailRow icon="🕐" label="Ready by" value={new Date(claim.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
+                          <DetailRow icon="👤" label={t(lang, 'driver.donor')} value={claim.donor_name} badge={claim.donor_phone} />
+                          <DetailRow icon="📍" label={t(lang, 'driver.pickup')} value={claim.pickup_address} />
+                          <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={new Date(claim.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
                         </div>
 
                         {/* Claim button */}
@@ -741,7 +737,7 @@ export default function DriverPage() {
                             boxShadow: (isClaiming || claiming !== null) ? 'none' : '0 4px 16px rgba(34,197,94,0.35)',
                             transition:'all 0.2s',
                           }}>
-                          {isClaiming ? '⏳ Claiming…' : '✋ Claim This Request'}
+                          {isClaiming ? `⏳ ${t(lang, 'driver.claiming')}` : `✋ ${t(lang, 'driver.claim')}`}
                         </button>
                       </div>
                     </div>
@@ -778,7 +774,7 @@ export default function DriverPage() {
             {activeTrips.length > 0 && (
               <div style={{ marginBottom:28 }}>
                 <div style={{ fontSize:11, fontWeight:700, letterSpacing:'1.5px', color:'#C4963C', textTransform:'uppercase', marginBottom:14 }}>
-                  Active · {activeTrips.length}
+                  {t(lang, 'driver.activeTrips')} · {activeTrips.length}
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
                   {activeTrips.map(trip => {
@@ -808,7 +804,7 @@ export default function DriverPage() {
                               </div>
                               <div style={{ display:'inline-flex', alignItems:'center', gap:5, background:sc.bg, borderRadius:20, padding:'3px 10px' }}>
                                 <div style={{ width:6, height:6, borderRadius:'50%', background:sc.dot, boxShadow:`0 0 5px ${sc.dot}` }}/>
-                                <span style={{ fontSize:11, fontWeight:700, color:sc.text }}>{TRIP_STATUS_LABEL[trip.status]||trip.status}</span>
+                                <span style={{ fontSize:11, fontWeight:700, color:sc.text }}>{t(lang, 'status.' + trip.status, trip.status)}</span>
                               </div>
                             </div>
                           </div>
@@ -830,10 +826,10 @@ export default function DriverPage() {
 
                           {/* Details grid */}
                           <div style={{ background:'#f8fafc', borderRadius:14, padding:'14px 16px', marginBottom:16, display:'flex', flexDirection:'column', gap:10 }}>
-                            <DetailRow icon="👤" label="Donor" value={trip.donor_name} badge={trip.donor_phone} />
-                            <DetailRow icon="📍" label="Pickup" value={trip.pickup_address} />
-                            {trip.donor_address && <DetailRow icon="🏠" label="Address" value={trip.donor_address} />}
-                            <DetailRow icon="🕐" label="Ready by" value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
+                            <DetailRow icon="👤" label={t(lang, 'driver.donor')} value={trip.donor_name} badge={trip.donor_phone} />
+                            <DetailRow icon="📍" label={t(lang, 'driver.pickup')} value={trip.pickup_address} />
+                            {trip.donor_address && <DetailRow icon="🏠" label={t(lang, 'driver.address')} value={trip.donor_address} />}
+                            <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
                           </div>
 
                           {/* Captain: sub-driver info display */}
@@ -841,7 +837,7 @@ export default function DriverPage() {
                             <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:12, padding:'10px 14px', marginBottom:12, display:'flex', alignItems:'center', gap:10 }}>
                               <span style={{ fontSize:16 }}>👤</span>
                               <div style={{ flex:1, minWidth:0 }}>
-                                <div style={{ fontSize:10, fontWeight:700, color:'#6B8A7A', textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:1 }}>Sub-Driver</div>
+                                <div style={{ fontSize:10, fontWeight:700, color:'#6B8A7A', textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:1 }}>{t(lang, 'driver.subDriver')}</div>
                                 <div style={{ fontSize:13, fontWeight:700, color:'#166534' }}>{trip.sub_driver_name}</div>
                               </div>
                               {trip.sub_driver_phone && (
@@ -859,14 +855,14 @@ export default function DriverPage() {
                               background:'#f8fafc', border:'1.5px solid #e2e8f0',
                               color:'#334155', fontSize:13, fontWeight:600,
                               display:'flex', alignItems:'center', justifyContent:'center', gap:5,
-                            }}>📞 Call</a>
+                            }}>📞 {t(lang, 'driver.call')}</a>
                             {(trip.status === 'ride_started' || trip.status === 'picked_up') && (
                               <a href={(trip.pickup_lat && trip.pickup_lng) ? `https://www.google.com/maps/dir/?api=1&destination=${trip.pickup_lat},${trip.pickup_lng}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(trip.pickup_address)}`} target="_blank" rel="noopener noreferrer" style={{
                                 flex:1, minWidth:70, padding:'12px 8px', borderRadius:12, textDecoration:'none',
                                 background:'#f0fdf4', border:'1.5px solid #bbf7d0',
                                 color:'#166534', fontSize:13, fontWeight:600,
                                 display:'flex', alignItems:'center', justifyContent:'center', gap:5,
-                              }}>🗺 Navigate</a>
+                              }}>🗺 {t(lang, 'driver.navigate')}</a>
                             )}
                             {/* Captain + assigned status: show Add Sub-Driver or Share Pin */}
                             {isCaptain && trip.status === 'assigned' && !trip.sub_driver_name && (() => {
@@ -883,7 +879,7 @@ export default function DriverPage() {
                                     boxShadow:'0 4px 16px rgba(249,115,22,0.35)',
                                     display:'flex', alignItems:'center', justifyContent:'center', gap:6,
                                   }}>
-                                  👤 Add Sub-Driver
+                                  👤 {t(lang, 'driver.addSubDriver')}
                                 </button>
                               );
                             })()}
@@ -899,7 +895,7 @@ export default function DriverPage() {
                                   background:'#25D366', border:'none',
                                   color:'#fff', fontSize:13, fontWeight:700,
                                   display:'flex', alignItems:'center', justifyContent:'center', gap:5,
-                                }}>📍 Share Pin</a>
+                                }}>📍 {t(lang, 'driver.sharePin')}</a>
                               );
                             })()}
                             {action && !(isCaptain && trip.status === 'assigned' && !trip.sub_driver_name) && (
@@ -910,7 +906,7 @@ export default function DriverPage() {
                                 fontWeight:800, fontSize:14, cursor: advancing===trip.id ? 'not-allowed' : 'pointer',
                                 boxShadow: advancing===trip.id ? 'none' : `0 4px 16px ${action.color}40`,
                                 transition:'all 0.2s',
-                              }}>{advancing===trip.id ? '…' : action.label}</button>
+                              }}>{advancing===trip.id ? '…' : t(lang, action.labelKey)}</button>
                             )}
                           </div>
                         </div>
@@ -925,7 +921,7 @@ export default function DriverPage() {
             {completedTrips.length > 0 && (
               <div>
                 <div style={{ fontSize:11, fontWeight:700, letterSpacing:'1.5px', color:'#94a3b8', textTransform:'uppercase', marginBottom:14 }}>
-                  Completed · {completedTrips.length}
+                  {t(lang, 'driver.completedTrips')} · {completedTrips.length}
                 </div>
                 <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
                   {completedTrips.map(trip => {
@@ -949,16 +945,16 @@ export default function DriverPage() {
                             </span>
                             <div style={{ display:'inline-flex', alignItems:'center', gap:4, background:sc.bg, borderRadius:20, padding:'2px 9px' }}>
                               <div style={{ width:5, height:5, borderRadius:'50%', background:sc.dot }}/>
-                              <span style={{ fontSize:10, fontWeight:700, color:sc.text }}>{TRIP_STATUS_LABEL[trip.status]||trip.status}</span>
+                              <span style={{ fontSize:10, fontWeight:700, color:sc.text }}>{t(lang, 'status.' + trip.status, trip.status)}</span>
                             </div>
                           </div>
                         </div>
                         {/* Details */}
                         <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
-                          <DetailRow icon="👤" label="Donor" value={trip.donor_name} badge={trip.donor_phone} muted />
-                          <DetailRow icon="📍" label="Pickup" value={trip.pickup_address} muted />
-                          {trip.donor_address && <DetailRow icon="🏠" label="Address" value={trip.donor_address} muted />}
-                          <DetailRow icon="🕐" label="Ready by" value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} muted />
+                          <DetailRow icon="👤" label={t(lang, 'driver.donor')} value={trip.donor_name} badge={trip.donor_phone} muted />
+                          <DetailRow icon="📍" label={t(lang, 'driver.pickup')} value={trip.pickup_address} muted />
+                          {trip.donor_address && <DetailRow icon="🏠" label={t(lang, 'driver.address')} value={trip.donor_address} muted />}
+                          <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} muted />
                         </div>
                       </div>
                     );
@@ -984,7 +980,7 @@ export default function DriverPage() {
             <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:20 }}>
               <div style={{ width:44, height:44, borderRadius:12, background:'#f0fdf4', border:'1px solid #bbf7d0', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>✅</div>
               <div>
-                <div style={{ fontWeight:800, fontSize:17, color:'#0f172a' }}>Confirm Delivery</div>
+                <div style={{ fontWeight:800, fontSize:17, color:'#0f172a' }}>{t(lang, 'driver.deliveryPhotoTitle')}</div>
                 <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>{deliveryModal.food_type} · {deliveryModal.donor_name}</div>
               </div>
             </div>
@@ -1052,7 +1048,7 @@ export default function DriverPage() {
                 boxShadow: deliveryPhotos.length > 0 ? '0 4px 20px rgba(34,197,94,0.35)' : 'none',
                 transition:'all 0.2s',
               }}>
-                {advancing===deliveryModal.id ? 'Confirming…' : '✅ Confirm Delivery'}
+                {advancing===deliveryModal.id ? '…' : `✅ ${t(lang, 'driver.confirmDelivery')}`}
               </button>
             </div>
           </div>
@@ -1079,7 +1075,7 @@ export default function DriverPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>📦</div>
               <div>
-                <div style={{ color: '#fff', fontWeight: 800, fontSize: 17 }}>Confirm Food Pickup</div>
+                <div style={{ color: '#fff', fontWeight: 800, fontSize: 17 }}>{t(lang, 'driver.pickupPhotoTitle')}</div>
                 <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: 13, marginTop: 2 }}>{pickupModal.food_type} · {pickupModal.donor_name}</div>
               </div>
             </div>
@@ -1161,7 +1157,7 @@ export default function DriverPage() {
                   boxShadow: pickupPhoto ? '0 4px 20px rgba(6,182,212,0.35)' : 'none',
                   transition: 'all 0.2s',
                 }}>
-                {advancing === pickupModal.id ? 'Confirming…' : '📦 Confirm Pickup'}
+                {advancing === pickupModal.id ? '…' : `📦 ${t(lang, 'driver.confirmPickup')}`}
               </button>
             </div>
           </div>
@@ -1183,13 +1179,13 @@ export default function DriverPage() {
             <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:24 }}>
               <div style={{ width:44, height:44, borderRadius:12, background:'#fff7ed', border:'1px solid #fed7aa', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>👤</div>
               <div>
-                <div style={{ fontWeight:800, fontSize:17, color:'#0f172a' }}>Add Sub-Driver Details</div>
+                <div style={{ fontWeight:800, fontSize:17, color:'#0f172a' }}>{t(lang, 'driver.subDriverTitle')}</div>
                 <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>Required before starting the ride</div>
               </div>
             </div>
 
             <div style={{ marginBottom:16 }}>
-              <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', letterSpacing:'0.5px', textTransform:'uppercase', marginBottom:7 }}>Driver Name</label>
+              <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', letterSpacing:'0.5px', textTransform:'uppercase', marginBottom:7 }}>{t(lang, 'driver.subDriverName')}</label>
               <input
                 type="text" required placeholder="Full name"
                 value={subDriverForm.name} onChange={e => setSubDriverForm(f => ({ ...f, name: e.target.value }))}
@@ -1205,7 +1201,7 @@ export default function DriverPage() {
             </div>
 
             <div style={{ marginBottom:20 }}>
-              <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', letterSpacing:'0.5px', textTransform:'uppercase', marginBottom:7 }}>Driver Phone</label>
+              <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', letterSpacing:'0.5px', textTransform:'uppercase', marginBottom:7 }}>{t(lang, 'driver.subDriverPhone')}</label>
               <input
                 type="tel" required placeholder="10-digit mobile"
                 value={subDriverForm.phone} onChange={e => setSubDriverForm(f => ({ ...f, phone: e.target.value }))}
@@ -1243,7 +1239,7 @@ export default function DriverPage() {
                   boxShadow: (subDriverForm.name.trim() && subDriverForm.phone.trim()) ? '0 4px 20px rgba(249,115,22,0.35)' : 'none',
                   transition:'all 0.2s',
                 }}>
-                {subDriverSaving ? 'Saving…' : '👤 Save Sub-Driver'}
+                {subDriverSaving ? '…' : `👤 ${t(lang, 'driver.saveSubDriver')}`}
               </button>
             </div>
           </div>
