@@ -212,7 +212,7 @@ if ($method === 'POST') {
             ->execute([$newId, $captainId]);
     }
 
-    jsonOut(['success' => true, 'id' => $newId, 'tracking_id' => 'RJ' . str_pad($newId, 5, '0', STR_PAD_LEFT)], 201);
+    jsonOut(['success' => true, 'id' => $newId, 'tracking_id' => 'RJ-' . str_pad($newId, 5, '0', STR_PAD_LEFT)], 201);
 }
 
 // ── PUT — update status (admin only) ─────────────────────────────
