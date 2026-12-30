@@ -1,10 +1,14 @@
 'use client';
 import { useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { useLang } from '../../contexts/LanguageContext';
+import { t } from '../../lib/translations';
+import LanguageSelector from '../../components/LanguageSelector';
 
 const API = 'https://slipms.com/rajyash-api';
 
 export default function GivePage() {
+  const { lang } = useLang();
   const [minReadyBy] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     return new Date(Date.now() + 60000).toISOString().slice(0, 16);
@@ -15,8 +19,10 @@ export default function GivePage() {
   const [trackingId, setTrackingId] = useState('');
   const [form, setForm] = useState({
     donor_name: '', donor_phone: '', donor_address: '',
-    food_type: '', approx_kg: '', ready_by: '', pickup_address: '',
+    approx_kg: '', ready_by: '', pickup_address: '',
   });
+  const [foodCount, setFoodCount] = useState<number>(1);
+  const [foodItems, setFoodItems] = useState<string[]>(['']);
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -74,6 +80,15 @@ export default function GivePage() {
     );
   }, []);
 
+  function handleFoodCountChange(n: number) {
+    setFoodCount(n);
+    setFoodItems(prev => {
+      const next = [...prev];
+      while (next.length < n) next.push('');
+      return next.slice(0, n);
+    });
+  }
+
   function set(k: string, v: string) { setForm(f => ({ ...f, [k]: v })); }
 
   function handlePhotos(files: FileList | null) {
@@ -104,10 +119,16 @@ export default function GivePage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError(''); setGpsError(''); setLoading(true);
+    setError(''); setGpsError('');
+    if (photos.length === 0) { setError(t(lang, 'give.error.photos')); return; }
+    setLoading(true);
     try {
+      const foodTypeStr = foodItems.filter(Boolean).join(', ') || 'Not specified';
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
+      fd.append('food_type', foodTypeStr);
+      fd.append('food_count', String(foodCount));
+      fd.append('food_items', JSON.stringify(foodItems.filter(Boolean)));
       if (pinLat !== null) fd.append('pickup_lat', String(pinLat));
       if (pinLng !== null) fd.append('pickup_lng', String(pinLng));
       photos.forEach(p => fd.append('photos[]', p));
@@ -147,7 +168,8 @@ export default function GivePage() {
           <Link href={`/track?id=${trackingId}`} className="btn-gold" style={{ fontSize: 15 }}>Track Status →</Link>
           <button onClick={() => {
             setStep('form');
-            setForm({ donor_name:'', donor_phone:'', donor_address:'', food_type:'', approx_kg:'', ready_by:'', pickup_address:'' });
+            setForm({ donor_name:'', donor_phone:'', donor_address:'', approx_kg:'', ready_by:'', pickup_address:'' });
+            setFoodCount(1); setFoodItems(['']);
             setPhotos([]); setPhotoPreviews([]);
             setPinLat(null); setPinLng(null); setGpsConfirmed(false);
           }} style={{ padding: '13px 24px', borderRadius: 50, border: '1.5px solid #e0ebe5', background: '#fff', color: '#0F3D1F', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
@@ -161,12 +183,13 @@ export default function GivePage() {
   return (
     <div style={{ minHeight: '100vh', background: '#0F3D1F', padding: '80px 24px 60px' }}>
       {/* Back nav */}
-      <div style={{ maxWidth: 600, margin: '0 auto 32px' }}>
+      <div style={{ maxWidth: 600, margin: '0 auto 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Link href="/" style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
           onMouseEnter={e => (e.currentTarget.style.color='#fff')}
           onMouseLeave={e => (e.currentTarget.style.color='rgba(255,255,255,0.55)')}>
           ← Back to Home
         </Link>
+        <LanguageSelector light={true} />
       </div>
 
       <div style={{ maxWidth: 600, margin: '0 auto' }}>
@@ -217,14 +240,38 @@ export default function GivePage() {
           {/* ── FOOD DETAILS ── */}
           <div style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '1.5px', color: '#C4963C', marginBottom: 18, textTransform: 'uppercase' }}>Food Details</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#1B5E38', marginBottom: 6 }}>Food Type *</label>
-                <input required value={form.food_type} onChange={e => set('food_type', e.target.value)}
-                  placeholder="e.g. Dal Rice, Roti, Biryani" style={inputStyle}
-                  onFocus={e => { e.target.style.borderColor='#0F3D1F'; e.target.style.boxShadow='0 0 0 3px rgba(10,46,30,0.08)'; }}
-                  onBlur={e => { e.target.style.borderColor='#e0ebe5'; e.target.style.boxShadow='none'; }} />
-              </div>
+
+            {/* Number of food items dropdown */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display:'block', fontSize:13, fontWeight:600, color:'#0F3D1F', marginBottom:8 }}>
+                {t(lang, 'give.foodCount')} *
+              </label>
+              <select
+                value={foodCount}
+                onChange={e => handleFoodCountChange(Number(e.target.value))}
+                style={{ width:'100%', padding:'12px 16px', border:'1.5px solid #DDE8D8', borderRadius:12, fontSize:15, color:'#0F3D1F', background:'#FDFBF7', fontFamily:'inherit', outline:'none' }}
+              >
+                {Array.from({length:10},(_,i)=>i+1).map(n=>(
+                  <option key={n} value={n}>{n} {n===1?'item':'items'}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Per-item text inputs */}
+            <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:16 }}>
+              {Array.from({length:foodCount},(_,i)=>(
+                <input
+                  key={i}
+                  type="text"
+                  placeholder={`${t(lang,'give.foodItem').replace('Item',`Item ${i+1}`)}`}
+                  value={foodItems[i]||''}
+                  onChange={e=>{const a=[...foodItems];a[i]=e.target.value;setFoodItems(a);}}
+                  style={{ width:'100%', padding:'12px 16px', border:'1.5px solid #DDE8D8', borderRadius:12, fontSize:15, color:'#0F3D1F', background:'#FDFBF7', fontFamily:'inherit', outline:'none', boxSizing:'border-box' }}
+                />
+              ))}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14, marginBottom: 14 }}>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#1B5E38', marginBottom: 6 }}>Serves (no. of people) *</label>
                 <input required type="number" min="1" step="1" value={form.approx_kg} onChange={e => set('approx_kg', e.target.value)}
@@ -315,7 +362,7 @@ export default function GivePage() {
           {/* ── FOOD PHOTOS ── */}
           <div style={{ marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '1.5px', color: '#C4963C', textTransform: 'uppercase' }}>Food Photos (Optional)</div>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '1.5px', color: '#C4963C', textTransform: 'uppercase' }}>{t(lang, 'give.photos')}</div>
               {photos.length > 0 && photos.length < 3 && (
                 <span style={{ fontSize: 12, color: '#1B5E38', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}
                   onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}>+ Add more</span>
@@ -330,8 +377,8 @@ export default function GivePage() {
                 onDrop={e => { e.preventDefault(); handlePhotos(e.dataTransfer.files); e.currentTarget.style.borderColor='#DDE8D8'; e.currentTarget.style.background='#FDFBF7'; }}
                 style={{ border: '2px dashed #DDE8D8', borderRadius: 14, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', background: '#FDFBF7', transition: 'all 0.2s' }}>
                 <div style={{ fontSize: 32, marginBottom: 8 }}>📸</div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#0F3D1F', marginBottom: 4 }}>Tap to add photos</div>
-                <div style={{ fontSize: 12, color: '#A8B5AD' }}>Up to 3 photos · JPG, PNG or WebP · Max 10 MB each</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: '#0F3D1F', marginBottom: 4 }}>{t(lang, 'give.photosTap')}</div>
+                <div style={{ fontSize: 12, color: '#A8B5AD' }}>{t(lang, 'give.photosHint')}</div>
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))', gap: 10 }}>

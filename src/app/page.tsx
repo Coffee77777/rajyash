@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useLang } from '../contexts/LanguageContext';
+import { t } from '../lib/translations';
+import LanguageSelector from '../components/LanguageSelector';
 
 function useCounter(target: number, duration = 2400) {
   const [count, setCount] = useState(0);
@@ -36,6 +39,7 @@ function useReveal() {
 }
 
 export default function Home() {
+  const { lang } = useLang();
   const [scrolled, setScrolled] = useState(false);
   useReveal();
   useEffect(() => {
@@ -69,6 +73,7 @@ export default function Home() {
         </Link>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <LanguageSelector light={true} />
           <Link href="/track" style={{
             color: 'rgba(255,255,255,0.8)', fontSize: 13, fontWeight: 500,
             textDecoration: 'none', padding: '8px 18px', borderRadius: 4,
@@ -76,10 +81,10 @@ export default function Home() {
           }}
             onMouseEnter={e => { e.currentTarget.style.color='#fff'; e.currentTarget.style.background='rgba(255,255,255,0.08)'; }}
             onMouseLeave={e => { e.currentTarget.style.color='rgba(255,255,255,0.8)'; e.currentTarget.style.background='transparent'; }}>
-            Track Request
+            {t(lang, 'home.track')}
           </Link>
           <Link href="/give" className="btn-gold" style={{ padding: '10px 24px', fontSize: 12, borderRadius: 4 }}>
-            Donate Food
+            {t(lang, 'home.donate')}
           </Link>
         </div>
       </nav>
@@ -133,7 +138,7 @@ export default function Home() {
             color: '#fff', lineHeight: 1.06, letterSpacing: '-2px', marginBottom: 8,
             textShadow: '0 2px 24px rgba(0,0,0,0.4)',
           }}>
-            Every meal saved
+            {t(lang, 'home.tagline')}
           </h1>
           <h1 className="animate-fade-up delay-300" style={{
             fontSize: 'clamp(40px,6.5vw,84px)', fontWeight: 900,
@@ -147,15 +152,15 @@ export default function Home() {
             maxWidth: 520, lineHeight: 1.75, margin: '0 auto 48px',
             textShadow: '0 1px 8px rgba(0,0,0,0.3)',
           }}>
-            Rajyash Foundation connects hotels, restaurants &amp; event venues with surplus food to families who need it — same day, across Ahmedabad.
+            {t(lang, 'home.subtitle')}
           </p>
 
           <div className="animate-fade-up delay-500" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Link href="/give" className="btn-gold" style={{ fontSize: 14, padding: '15px 40px' }}>
-              Donate Surplus Food
+              {t(lang, 'home.donate')}
             </Link>
             <Link href="/track" className="btn-outline" style={{ fontSize: 13, padding: '15px 32px' }}>
-              Track a Request
+              {t(lang, 'home.track')}
             </Link>
           </div>
 

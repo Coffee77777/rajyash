@@ -34,6 +34,29 @@ type Trip = {
   donor_name: string;
   donor_phone: string;
   donor_address: string;
+  sub_driver_name?: string;
+  sub_driver_phone?: string;
+};
+
+type Claim = {
+  claim_id: number;
+  claim_status: 'pending' | 'claimed';
+  request_id: number;
+  food_type: string;
+  food_items?: string;
+  food_count?: number;
+  approx_kg?: number;
+  pickup_address: string;
+  pickup_lat?: number;
+  pickup_lng?: number;
+  ready_by: string;
+  request_status: string;
+  donor_name: string;
+  donor_phone: string;
+  trip_id?: number;
+  sub_driver_name?: string;
+  sub_driver_phone?: string;
+  trip_status?: string;
 };
 
 const STEPS = [
@@ -64,6 +87,16 @@ export default function DriverPage() {
   const [advancing, setAdvancing] = useState<number | null>(null);
   const [advErr, setAdvErr] = useState('');
 
+  const [isCaptain, setIsCaptain] = useState(false);
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [claimsLoading, setClaimsLoading] = useState(false);
+  const [claiming, setClaiming] = useState<number | null>(null);
+  const [claimErr, setClaimErr] = useState('');
+  const [subDriverModal, setSubDriverModal] = useState<{ tripId: number; requestId: number } | null>(null);
+  const [subDriverForm, setSubDriverForm] = useState({ name: '', phone: '' });
+  const [subDriverSaving, setSubDriverSaving] = useState(false);
+  const [subDriverErr, setSubDriverErr] = useState('');
+
   // Pickup photo modal
   const [pickupModal, setPickupModal] = useState<Trip | null>(null);
   const [pickupPhoto, setPickupPhoto] = useState<File | null>(null);
@@ -82,6 +115,7 @@ export default function DriverPage() {
     const t = sessionStorage.getItem('rj_driver_token');
     const n = sessionStorage.getItem('rj_driver_name');
     if (t) { setToken(t); setDriverName(n || ''); }
+    // fetchClaims is called in the token-dependent useEffect below
   }, []);
 
   const fetchTrips = useCallback(async (tok: string) => {
@@ -127,9 +161,24 @@ export default function DriverPage() {
     }
   }, []);
 
+  const fetchClaims = useCallback(async (tok: string) => {
+    setClaimsLoading(true);
+    try {
+      const res = await fetch(`${API}/claims.php`, { headers: { Authorization: `Bearer ${tok}` } });
+      if (res.status === 403) { setIsCaptain(false); return; }
+      if (res.ok) {
+        const data = await res.json();
+        setClaims(data);
+        setIsCaptain(true);
+      }
+    } finally {
+      setClaimsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (token) fetchTrips(token);
-  }, [token, fetchTrips]);
+    if (token) { fetchTrips(token); fetchClaims(token); }
+  }, [token, fetchTrips, fetchClaims]);
 
   useEffect(() => {
     if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
@@ -139,9 +188,9 @@ export default function DriverPage() {
 
   useEffect(() => {
     if (!token) return;
-    const iv = setInterval(() => fetchTrips(token), 30000);
+    const iv = setInterval(() => { fetchTrips(token); fetchClaims(token); }, 30000);
     return () => clearInterval(iv);
-  }, [token, fetchTrips]);
+  }, [token, fetchTrips, fetchClaims]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -160,6 +209,7 @@ export default function DriverPage() {
       sessionStorage.setItem('rj_driver_name', data.user.name);
       setToken(data.token);
       setDriverName(data.user.name);
+      fetchClaims(data.token);
     } finally {
       setLogging(false);
     }
@@ -291,11 +341,58 @@ export default function DriverPage() {
     }
   }
 
+  async function claimRequest(requestId: number) {
+    setClaimErr('');
+    setClaiming(requestId);
+    try {
+      const res = await fetch(`${API}/claims.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ request_id: requestId }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        await fetchClaims(token!);
+        await fetchTrips(token!);
+      } else {
+        setClaimErr(d.error || 'Failed to claim');
+      }
+    } finally {
+      setClaiming(null);
+    }
+  }
+
+  async function saveSubDriver() {
+    if (!subDriverModal) return;
+    setSubDriverErr('');
+    setSubDriverSaving(true);
+    try {
+      const res = await fetch(`${API}/claims.php?id=${subDriverModal.tripId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ sub_driver_name: subDriverForm.name, sub_driver_phone: subDriverForm.phone }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        setSubDriverModal(null);
+        setSubDriverForm({ name: '', phone: '' });
+        await fetchClaims(token!);
+        await fetchTrips(token!);
+      } else {
+        setSubDriverErr(d.error || 'Failed to save');
+      }
+    } finally {
+      setSubDriverSaving(false);
+    }
+  }
+
   function logout() {
     sessionStorage.removeItem('rj_driver_token');
     sessionStorage.removeItem('rj_driver_name');
     setToken(null);
     setTrips([]);
+    setClaims([]);
+    setIsCaptain(false);
   }
 
   // ── LOGIN ─────────────────────────────────────────────────────────
@@ -544,18 +641,103 @@ export default function DriverPage() {
       })()}
 
       <div style={{ maxWidth:640, margin:'0 auto', padding:'24px 12px 80px', boxSizing:'border-box', width:'100%' }}>
+
+        {/* ── AVAILABLE REQUESTS (captains only) ── */}
+        {isCaptain && claims.filter(c => c.claim_status === 'pending').length > 0 && (() => {
+          const pending = claims.filter(c => c.claim_status === 'pending');
+          const now = new Date();
+          return (
+            <div style={{ marginBottom:28 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
+                <div style={{ fontSize:11, fontWeight:700, letterSpacing:'1.5px', color:'#166534', textTransform:'uppercase' }}>
+                  Available Requests
+                </div>
+                <div style={{ background:'#22c55e', color:'#fff', fontSize:11, fontWeight:800, borderRadius:20, padding:'2px 8px', lineHeight:1.4 }}>
+                  {pending.length}
+                </div>
+              </div>
+              {claimErr && (
+                <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:12, padding:'10px 14px', marginBottom:12, display:'flex', alignItems:'center', gap:10 }}>
+                  <span style={{ color:'#dc2626', fontSize:14 }}>⚠️</span>
+                  <span style={{ fontSize:13, fontWeight:600, color:'#dc2626', flex:1 }}>{claimErr}</span>
+                  <button onClick={() => setClaimErr('')} style={{ background:'none', border:'none', color:'#dc2626', cursor:'pointer', fontSize:16, padding:'0 4px' }}>✕</button>
+                </div>
+              )}
+              <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+                {pending.map(claim => {
+                  const isOverdue = claim.ready_by && new Date(claim.ready_by) < now;
+                  const isClaiming = claiming === claim.request_id;
+                  return (
+                    <div key={claim.claim_id} style={{
+                      background:'#fff', borderRadius:20,
+                      boxShadow:'0 2px 12px rgba(0,0,0,0.07)',
+                      border:'2px solid #bbf7d0',
+                      overflow:'hidden',
+                    }}>
+                      <div style={{ height:4, background:'linear-gradient(90deg,#22c55e,#16a34a,#15803d)' }}/>
+                      <div style={{ padding:'18px 20px 20px' }}>
+                        {/* Header */}
+                        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
+                          <div>
+                            <div style={{ fontSize:17, fontWeight:800, color:'#0f172a', letterSpacing:'-0.3px' }}>{claim.food_type}</div>
+                            {claim.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{claim.approx_kg} people</div> : null}
+                          </div>
+                          <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5 }}>
+                            {isOverdue && (
+                              <div style={{ display:'inline-flex', alignItems:'center', gap:4, background:'#fef2f2', border:'1px solid #fecaca', borderRadius:20, padding:'3px 9px' }}>
+                                <div style={{ width:5, height:5, borderRadius:'50%', background:'#dc2626' }}/>
+                                <span style={{ fontSize:10, fontWeight:800, color:'#dc2626' }}>OVERDUE</span>
+                              </div>
+                            )}
+                            <div style={{ display:'inline-flex', alignItems:'center', gap:5, background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:20, padding:'3px 10px' }}>
+                              <div style={{ width:6, height:6, borderRadius:'50%', background:'#22c55e', boxShadow:'0 0 5px #22c55e' }}/>
+                              <span style={{ fontSize:11, fontWeight:700, color:'#166534' }}>Available</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Details */}
+                        <div style={{ background:'#f8fafc', borderRadius:12, padding:'12px 14px', marginBottom:14, display:'flex', flexDirection:'column', gap:8 }}>
+                          <DetailRow icon="👤" label="Donor" value={claim.donor_name} badge={claim.donor_phone} />
+                          <DetailRow icon="📍" label="Pickup" value={claim.pickup_address} />
+                          <DetailRow icon="🕐" label="Ready by" value={new Date(claim.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
+                        </div>
+
+                        {/* Claim button */}
+                        <button
+                          onClick={() => claimRequest(claim.request_id)}
+                          disabled={isClaiming || claiming !== null}
+                          style={{
+                            width:'100%', padding:'13px', borderRadius:12, border:'none',
+                            background: (isClaiming || claiming !== null) ? '#e2e8f0' : 'linear-gradient(135deg,#22c55e,#16a34a)',
+                            color: (isClaiming || claiming !== null) ? '#94a3b8' : '#fff',
+                            fontWeight:800, fontSize:15, cursor: (isClaiming || claiming !== null) ? 'not-allowed' : 'pointer',
+                            boxShadow: (isClaiming || claiming !== null) ? 'none' : '0 4px 16px rgba(34,197,94,0.35)',
+                            transition:'all 0.2s',
+                          }}>
+                          {isClaiming ? '⏳ Claiming…' : '✋ Claim This Request'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+
         {loading ? (
           <div style={{ textAlign:'center', padding:'80px 0', color:'#94a3b8' }}>
             <div style={{ fontSize:32, marginBottom:12 }}>⏳</div>
             <div style={{ fontSize:14 }}>Loading trips…</div>
           </div>
-        ) : trips.length === 0 ? (
+        ) : trips.length === 0 && claims.filter(c => c.claim_status === 'pending').length === 0 ? (
           <div style={{ textAlign:'center', padding:'64px 24px', background:'#fff', borderRadius:20, border:'1px solid #f1f5f9', boxShadow:'0 1px 4px rgba(0,0,0,0.05)' }}>
             <div style={{ fontSize:48, marginBottom:16 }}>🌿</div>
             <div style={{ fontSize:18, fontWeight:700, color:'#0f172a', marginBottom:8 }}>No trips yet</div>
-            <div style={{ fontSize:14, color:'#94a3b8' }}>Admin will assign a pickup to you shortly</div>
+            <div style={{ fontSize:14, color:'#94a3b8' }}>{isCaptain ? 'No available requests or active trips right now' : 'Admin will assign a pickup to you shortly'}</div>
           </div>
-        ) : (
+        ) : trips.length > 0 || claims.filter(c => c.claim_status === 'pending').length > 0 ? (
           <>
             {/* ── ADVANCE ERROR BANNER ── */}
             {advErr && (
@@ -628,6 +810,22 @@ export default function DriverPage() {
                             <DetailRow icon="🕐" label="Ready by" value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
                           </div>
 
+                          {/* Captain: sub-driver info display */}
+                          {isCaptain && trip.sub_driver_name && (
+                            <div style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', borderRadius:12, padding:'10px 14px', marginBottom:12, display:'flex', alignItems:'center', gap:10 }}>
+                              <span style={{ fontSize:16 }}>👤</span>
+                              <div style={{ flex:1, minWidth:0 }}>
+                                <div style={{ fontSize:10, fontWeight:700, color:'#6B8A7A', textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:1 }}>Sub-Driver</div>
+                                <div style={{ fontSize:13, fontWeight:700, color:'#166534' }}>{trip.sub_driver_name}</div>
+                              </div>
+                              {trip.sub_driver_phone && (
+                                <a href={`tel:${trip.sub_driver_phone}`} style={{ fontSize:12, color:'#1B5E38', fontWeight:700, background:'#fff', border:'1px solid #bbf7d0', borderRadius:8, padding:'4px 10px', textDecoration:'none', flexShrink:0 }}>
+                                  📞 {trip.sub_driver_phone}
+                                </a>
+                              )}
+                            </div>
+                          )}
+
                           {/* Actions */}
                           <div className="trip-card-actions" style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                             <a href={`tel:${trip.donor_phone}`} style={{
@@ -644,7 +842,41 @@ export default function DriverPage() {
                                 display:'flex', alignItems:'center', justifyContent:'center', gap:5,
                               }}>🗺 Navigate</a>
                             )}
-                            {action && (
+                            {/* Captain + assigned status: show Add Sub-Driver or Share Pin */}
+                            {isCaptain && trip.status === 'assigned' && !trip.sub_driver_name && (() => {
+                              const matchedClaim = claims.find(c => c.trip_id === trip.id);
+                              const tripId = matchedClaim?.trip_id ?? trip.id;
+                              const reqId = matchedClaim?.request_id ?? 0;
+                              return (
+                                <button
+                                  onClick={() => { setSubDriverModal({ tripId, requestId: reqId }); setSubDriverForm({ name: '', phone: '' }); setSubDriverErr(''); }}
+                                  style={{
+                                    flex:2, minWidth:140, padding:'12px', borderRadius:12, border:'none',
+                                    background:'linear-gradient(135deg,#f97316,#fb923c)',
+                                    color:'#fff', fontWeight:800, fontSize:14, cursor:'pointer',
+                                    boxShadow:'0 4px 16px rgba(249,115,22,0.35)',
+                                    display:'flex', alignItems:'center', justifyContent:'center', gap:6,
+                                  }}>
+                                  👤 Add Sub-Driver
+                                </button>
+                              );
+                            })()}
+                            {isCaptain && trip.sub_driver_name && (() => {
+                              const mapsUrl = (trip.pickup_lat && trip.pickup_lng)
+                                ? `https://www.google.com/maps?q=${trip.pickup_lat},${trip.pickup_lng}`
+                                : `https://www.google.com/maps?q=${encodeURIComponent(trip.pickup_address)}`;
+                              const shareText = `Pickup location: ${trip.pickup_address}\n${mapsUrl}`;
+                              const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+                              return (
+                                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" style={{
+                                  flex:1, minWidth:80, padding:'12px 8px', borderRadius:12, textDecoration:'none',
+                                  background:'#25D366', border:'none',
+                                  color:'#fff', fontSize:13, fontWeight:700,
+                                  display:'flex', alignItems:'center', justifyContent:'center', gap:5,
+                                }}>📍 Share Pin</a>
+                              );
+                            })()}
+                            {action && !(isCaptain && trip.status === 'assigned' && !trip.sub_driver_name) && (
                               <button onClick={()=>advanceTrip(trip)} disabled={advancing===trip.id} style={{
                                 flex:2, minWidth:120, padding:'12px', borderRadius:12, border:'none',
                                 background: advancing===trip.id ? '#e2e8f0' : `linear-gradient(135deg,${action.color},${action.color}dd)`,
@@ -709,7 +941,7 @@ export default function DriverPage() {
               </div>
             )}
           </>
-        )}
+        ) : null}
       </div>
 
       {/* ── DELIVERY PHOTO MODAL ── */}
@@ -904,6 +1136,88 @@ export default function DriverPage() {
                   transition: 'all 0.2s',
                 }}>
                 {advancing === pickupModal.id ? 'Confirming…' : '📦 Confirm Pickup'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SUB-DRIVER MODAL ── */}
+      {subDriverModal && (
+        <div style={{
+          position:'fixed', inset:0, background:'rgba(15,23,42,0.65)', backdropFilter:'blur(12px)',
+          display:'flex', alignItems:'flex-end', justifyContent:'center', zIndex:200,
+        }} onClick={() => { setSubDriverModal(null); setSubDriverErr(''); }}>
+          <div onClick={e => e.stopPropagation()} style={{
+            background:'#fff', borderRadius:'24px 24px 0 0', padding:'28px 24px 40px',
+            width:'100%', maxWidth:520,
+            border:'1px solid #e2e8f0',
+          }}>
+            <div style={{ width:40, height:4, background:'#e2e8f0', borderRadius:2, margin:'0 auto 24px' }}/>
+            <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:24 }}>
+              <div style={{ width:44, height:44, borderRadius:12, background:'#fff7ed', border:'1px solid #fed7aa', display:'flex', alignItems:'center', justifyContent:'center', fontSize:20, flexShrink:0 }}>👤</div>
+              <div>
+                <div style={{ fontWeight:800, fontSize:17, color:'#0f172a' }}>Add Sub-Driver Details</div>
+                <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>Required before starting the ride</div>
+              </div>
+            </div>
+
+            <div style={{ marginBottom:16 }}>
+              <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', letterSpacing:'0.5px', textTransform:'uppercase', marginBottom:7 }}>Driver Name</label>
+              <input
+                type="text" required placeholder="Full name"
+                value={subDriverForm.name} onChange={e => setSubDriverForm(f => ({ ...f, name: e.target.value }))}
+                style={{
+                  width:'100%', padding:'12px 14px', boxSizing:'border-box',
+                  border:'1.5px solid #e2e8f0', borderRadius:12,
+                  fontSize:14, fontFamily:'inherit', color:'#0f172a',
+                  background:'#fff', outline:'none',
+                }}
+                onFocus={e => { e.target.style.borderColor='#f97316'; e.target.style.boxShadow='0 0 0 3px rgba(249,115,22,0.1)'; }}
+                onBlur={e => { e.target.style.borderColor='#e2e8f0'; e.target.style.boxShadow='none'; }}
+              />
+            </div>
+
+            <div style={{ marginBottom:20 }}>
+              <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', letterSpacing:'0.5px', textTransform:'uppercase', marginBottom:7 }}>Driver Phone</label>
+              <input
+                type="tel" required placeholder="10-digit mobile"
+                value={subDriverForm.phone} onChange={e => setSubDriverForm(f => ({ ...f, phone: e.target.value }))}
+                style={{
+                  width:'100%', padding:'12px 14px', boxSizing:'border-box',
+                  border:'1.5px solid #e2e8f0', borderRadius:12,
+                  fontSize:14, fontFamily:'inherit', color:'#0f172a',
+                  background:'#fff', outline:'none',
+                }}
+                onFocus={e => { e.target.style.borderColor='#f97316'; e.target.style.boxShadow='0 0 0 3px rgba(249,115,22,0.1)'; }}
+                onBlur={e => { e.target.style.borderColor='#e2e8f0'; e.target.style.boxShadow='none'; }}
+              />
+            </div>
+
+            {subDriverErr && (
+              <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:10, padding:'10px 14px', color:'#dc2626', fontSize:13, marginBottom:16 }}>
+                ⚠️ {subDriverErr}
+              </div>
+            )}
+
+            <div style={{ display:'flex', gap:10 }}>
+              <button onClick={() => { setSubDriverModal(null); setSubDriverErr(''); }} style={{
+                flex:1, padding:'14px', borderRadius:12, border:'1.5px solid #e2e8f0',
+                background:'#fff', color:'#64748b', fontSize:14, fontWeight:600, cursor:'pointer',
+              }}>Cancel</button>
+              <button
+                onClick={saveSubDriver}
+                disabled={subDriverSaving || !subDriverForm.name.trim() || !subDriverForm.phone.trim()}
+                style={{
+                  flex:2, padding:'14px', borderRadius:12, border:'none',
+                  background: (subDriverForm.name.trim() && subDriverForm.phone.trim()) ? 'linear-gradient(135deg,#f97316,#fb923c)' : '#f1f5f9',
+                  color: (subDriverForm.name.trim() && subDriverForm.phone.trim()) ? '#fff' : '#94a3b8',
+                  fontSize:14, fontWeight:800,
+                  cursor: (subDriverForm.name.trim() && subDriverForm.phone.trim()) ? 'pointer' : 'not-allowed',
+                  boxShadow: (subDriverForm.name.trim() && subDriverForm.phone.trim()) ? '0 4px 20px rgba(249,115,22,0.35)' : 'none',
+                  transition:'all 0.2s',
+                }}>
+                {subDriverSaving ? 'Saving…' : '👤 Save Sub-Driver'}
               </button>
             </div>
           </div>

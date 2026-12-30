@@ -2,6 +2,9 @@
 import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useLang } from '../../contexts/LanguageContext';
+import { t } from '../../lib/translations';
+import LanguageSelector from '../../components/LanguageSelector';
 
 const API = 'https://slipms.com/rajyash-api';
 
@@ -17,11 +20,16 @@ const STEPS = [
 ];
 
 function TrackContent() {
+  const { lang } = useLang();
   const params = useSearchParams();
   const [inputId, setInputId] = useState(params.get('id') || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [request, setRequest] = useState<Record<string, string> | null>(null);
+  type TrackRequest = Record<string, string> & {
+    sub_driver_name?: string;
+    sub_driver_phone?: string;
+  };
+  const [request, setRequest] = useState<TrackRequest | null>(null);
   const [searchMode, setSearchMode] = useState<'id'|'phone'>('id');
   const [phoneInput, setPhoneInput] = useState('');
   const [phoneResults, setPhoneResults] = useState<Record<string,string>[]|null>(null);
@@ -69,12 +77,13 @@ function TrackContent() {
   return (
     <div style={{ minHeight:'100vh', background:'#0F3D1F', fontFamily:'Inter, system-ui, sans-serif' }}>
       {/* Header */}
-      <div style={{ padding:'28px 24px 0', maxWidth:600, margin:'0 auto' }}>
+      <div style={{ padding:'28px 24px 0', maxWidth:600, margin:'0 auto', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <Link href="/" style={{ color:'rgba(168,197,181,0.6)', fontSize:13, textDecoration:'none', display:'inline-flex', alignItems:'center', gap:6, transition:'color 0.2s' }}
           onMouseEnter={e => (e.currentTarget.style.color='rgba(255,255,255,0.55)')}
           onMouseLeave={e => (e.currentTarget.style.color='rgba(168,197,181,0.6)')}>
           ← Home
         </Link>
+        <LanguageSelector light={true} />
       </div>
 
       <div style={{ maxWidth:600, margin:'0 auto', padding:'40px 24px 80px' }}>
@@ -85,14 +94,14 @@ function TrackContent() {
             <span style={{ color:'#D4A84B', fontSize:11, fontWeight:600, letterSpacing:'0.8px' }}>LIVE TRACKING</span>
           </div>
           <h1 style={{ fontSize:'clamp(30px,5vw,48px)', fontWeight:900, color:'#fff', letterSpacing:'-1.5px', marginBottom:10 }}>
-            Where&apos;s your food going?
+            {t(lang, 'track.title')}
           </h1>
-          <p style={{ color:'rgba(168,197,181,0.65)', fontSize:15 }}>Track your donation in real-time.</p>
+          <p style={{ color:'rgba(168,197,181,0.65)', fontSize:15 }}>{t(lang, 'track.subtitle')}</p>
         </div>
 
         {/* Mode toggle */}
         <div style={{ display:'flex', background:'rgba(255,255,255,0.08)', borderRadius:12, padding:4, marginBottom:16, gap:4 }}>
-          {([['id','🔍 By Tracking ID'],['phone','📱 By Phone Number']] as const).map(([mode, label]) => (
+          {([['id', `🔍 ${t(lang,'track.tabId')}`],['phone', `📱 ${t(lang,'track.tabPhone')}`]] as const).map(([mode, label]) => (
             <button key={mode} onClick={()=>{setSearchMode(mode);setPhoneResults(null);setPhoneError('');setError('');setRequest(null);}}
               style={{
                 flex:1, padding:'9px 16px', borderRadius:9, border:'none', fontSize:13, fontWeight:600,
@@ -113,7 +122,7 @@ function TrackContent() {
               <input
                 value={inputId} onChange={e => setInputId(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && search()}
-                placeholder="e.g. RJ-00142"
+                placeholder={t(lang, 'track.inputId')}
                 style={{
                   flex:1, padding:'13px 18px', border:'1.5px solid rgba(255,255,255,0.15)', borderRadius:12,
                   fontSize:15, fontFamily:'inherit', color:'#fff',
@@ -124,7 +133,7 @@ function TrackContent() {
               />
               <button onClick={() => search()} disabled={loading} className="btn-gold"
                 style={{ padding:'13px 24px', fontSize:14, whiteSpace:'nowrap', opacity:loading ? 0.7 : 1 }}>
-                {loading ? '…' : 'Track →'}
+                {loading ? '…' : `${t(lang, 'track.search')} →`}
               </button>
             </div>
           ) : (
@@ -132,7 +141,7 @@ function TrackContent() {
               <input
                 value={phoneInput} onChange={e => setPhoneInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && searchByPhone()}
-                placeholder="Your mobile number e.g. 9876543210"
+                placeholder={t(lang, 'track.inputPhone')}
                 type="tel"
                 style={{
                   flex:1, padding:'13px 18px', border:'1.5px solid rgba(255,255,255,0.15)', borderRadius:12,
@@ -144,7 +153,7 @@ function TrackContent() {
               />
               <button onClick={searchByPhone} disabled={phoneLoading} className="btn-gold"
                 style={{ padding:'13px 24px', fontSize:14, whiteSpace:'nowrap', opacity:phoneLoading ? 0.7 : 1 }}>
-                {phoneLoading ? '…' : 'Find →'}
+                {phoneLoading ? '…' : `${t(lang, 'track.search')} →`}
               </button>
             </div>
           )}
@@ -179,7 +188,7 @@ function TrackContent() {
                     display:'flex', alignItems:'center', gap:7,
                   }}>
                     <span style={{ fontSize:14 }}>{activeStep.icon}</span>
-                    <span style={{ color:activeStep.color, fontSize:12, fontWeight:700 }}>{activeStep.label}</span>
+                    <span style={{ color:activeStep.color, fontSize:12, fontWeight:700 }}>{t(lang, `status.${activeStep.key}`)}</span>
                   </div>
                 )}
               </div>
@@ -217,6 +226,24 @@ function TrackContent() {
                   )}
                 </div>
               )}
+
+              {/* Sub-driver contact — show when available */}
+              {(request.sub_driver_name || request.sub_driver_phone) && (
+                <div style={{ marginTop:10, padding:'12px 16px', background:'rgba(255,255,255,0.07)', borderRadius:12, border:'1px solid rgba(255,255,255,0.1)', display:'flex', alignItems:'center', gap:12 }}>
+                  <div style={{ width:38, height:38, borderRadius:'50%', background:'linear-gradient(135deg,#1B5E38,#2D8A56)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>👤</div>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontSize:11, color:'rgba(168,197,181,0.5)', fontWeight:600, letterSpacing:'1px', marginBottom:2 }}>DELIVERY CONTACT</div>
+                    {request.sub_driver_name && (
+                      <div style={{ fontSize:14, fontWeight:700, color:'#fff' }}>{request.sub_driver_name}</div>
+                    )}
+                  </div>
+                  {request.sub_driver_phone && (
+                    <a href={`tel:${request.sub_driver_phone}`} style={{ padding:'6px 14px', borderRadius:8, background:'rgba(27,94,56,0.3)', border:'1px solid rgba(45,138,86,0.4)', color:'#86efac', fontSize:12, fontWeight:700, textDecoration:'none', flexShrink:0 }}>
+                      📞 {request.sub_driver_phone}
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Timeline */}
@@ -225,8 +252,8 @@ function TrackContent() {
               {isCancelled && (
                 <div style={{ background:'#f9fafb', border:'1.5px solid #d1d5db', borderRadius:16, padding:'24px', marginBottom:28, textAlign:'center' }}>
                   <div style={{ fontSize:36, marginBottom:12 }}>❌</div>
-                  <div style={{ fontSize:18, fontWeight:800, color:'#374151', marginBottom:6 }}>Request Cancelled</div>
-                  <div style={{ fontSize:13, color:'#6b7280' }}>This food rescue request has been cancelled.</div>
+                  <div style={{ fontSize:18, fontWeight:800, color:'#374151', marginBottom:6 }}>{t(lang, 'track.cancelled')}</div>
+                  <div style={{ fontSize:13, color:'#6b7280' }}>{t(lang, 'track.cancelledMsg')}</div>
                 </div>
               )}
               {!isCancelled && <div style={{ fontSize:10, fontWeight:700, letterSpacing:'2px', color:'#C4963C', marginBottom:28, textTransform:'uppercase' }}>
@@ -301,7 +328,7 @@ function TrackContent() {
                             color: active ? '#0F3D1F' : done ? '#1B5E38' : '#9ca3af',
                             marginBottom: (done || active) ? 3 : 0,
                             lineHeight:1.2,
-                          }}>{step.label}</div>
+                          }}>{t(lang, `status.${step.key}`)}</div>
                           {(done || active) && (
                             <div style={{ fontSize:12, color:'#6B8A7A', lineHeight:1.5 }}>{step.desc}</div>
                           )}
@@ -391,7 +418,7 @@ function TrackContent() {
                     {step && (
                       <div style={{ display:'inline-flex', alignItems:'center', gap:5, background:`${step.color}25`, border:`1px solid ${step.color}50`, borderRadius:50, padding:'4px 10px' }}>
                         <span style={{ fontSize:12 }}>{step.icon}</span>
-                        <span style={{ color:step.color, fontSize:11, fontWeight:700 }}>{step.label}</span>
+                        <span style={{ color:step.color, fontSize:11, fontWeight:700 }}>{t(lang, `status.${step.key}`)}</span>
                       </div>
                     )}
                   </div>

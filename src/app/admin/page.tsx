@@ -41,6 +41,8 @@ type Request = {
   driver_name?: string;
   driver_phone?: string;
   driver_id?: number;
+  sub_driver_name?: string;
+  sub_driver_phone?: string;
 };
 type Driver = { id: number; name: string; phone: string; vehicle_type: string; vehicle_number: string; is_active?: number; };
 
@@ -1017,6 +1019,11 @@ export default function AdminPage() {
                     {req.driver_name && (
                       <div style={{ fontSize:11, color:'#1B5E38', marginTop:3, fontWeight:600 }}>🚗 {req.driver_name}</div>
                     )}
+                    {req.sub_driver_name && (
+                      <div style={{ fontSize:10, color:'#64748b', marginTop:2 }}>
+                        Sub-driver: {req.sub_driver_name}{req.sub_driver_phone ? ` · ${req.sub_driver_phone}` : ''}
+                      </div>
+                    )}
                   </div>
 
                   {/* Actions */}
@@ -1143,7 +1150,10 @@ export default function AdminPage() {
                 <option key={d.id} value={d.id}>{d.name} · {d.phone}{d.vehicle_number?` · ${d.vehicle_number}`:''}</option>
               ))}
             </select>
-            <div style={{ fontSize:11, color:'#94a3b8', marginBottom:16 }}>Off Duty drivers are excluded from assignment</div>
+            <div style={{ fontSize:11, color:'#94a3b8', marginBottom:4 }}>Off Duty drivers are excluded from assignment</div>
+            <div style={{ fontSize:11, color:'#6366f1', background:'#eef2ff', border:'1px solid #c7d2fe', borderRadius:8, padding:'7px 11px', marginBottom:16 }}>
+              ℹ️ Captains (Nakul, Tarun, Mukesh) auto-assign by claiming requests. Assign a regular driver here only if needed.
+            </div>
 
             {assignErr && <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'10px 14px', color:'#dc2626', fontSize:13, marginBottom:16 }}>⚠️ {assignErr}</div>}
             <div style={{ display:'flex', gap:10 }}>
@@ -1306,6 +1316,9 @@ export default function AdminPage() {
                     ...(req.driver_name ? [
                       { label:'Assigned Driver', value: req.driver_name, span: false },
                       { label:'Driver Phone', value: req.driver_phone||'—', link: req.driver_phone ? `tel:${req.driver_phone}` : undefined, span: false },
+                    ] : []),
+                    ...(req.sub_driver_name ? [
+                      { label:'Sub-Driver Contact', value: req.sub_driver_name + (req.sub_driver_phone ? ` · ${req.sub_driver_phone}` : ''), link: req.sub_driver_phone ? `tel:${req.sub_driver_phone}` : undefined, span: true },
                     ] : []),
                   ].map(item => (
                     <div key={item.label} style={{ gridColumn: item.span ? 'span 2' : undefined }}>

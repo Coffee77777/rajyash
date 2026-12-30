@@ -58,7 +58,7 @@ if ($method === 'GET') {
     } else {
         // Driver: list their own active trips (driver_id = me.sub)
         $stmt = $pdo->prepare("
-            SELECT t.id, t.status, t.created_at,
+            SELECT t.id, t.status, t.created_at, t.sub_driver_name, t.sub_driver_phone,
                    r.food_type, r.approx_kg, r.pickup_address, r.pickup_lat, r.pickup_lng, r.ready_by,
                    don.name AS donor_name, don.phone AS donor_phone, don.address AS donor_address
             FROM trips t

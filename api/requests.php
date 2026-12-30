@@ -19,7 +19,8 @@ if ($method === 'GET') {
             SELECT r.*, d.name AS donor_name, d.phone AS donor_phone,
                    d.address AS donor_address, u.name AS requester_name,
                    t.pickup_photo, t.delivery_photo, t.driver_id, drv.name AS driver_name, drv.phone AS driver_phone,
-                   dri.vehicle_number AS driver_vehicle_number
+                   dri.vehicle_number AS driver_vehicle_number,
+                   t.sub_driver_name, t.sub_driver_phone
             FROM requests r
             JOIN donors  d ON d.id = r.donor_id
             JOIN users   u ON u.id = r.requested_by
@@ -60,7 +61,8 @@ if ($method === 'GET') {
         $status = $_GET['status'] ?? '';
         $sql = "SELECT r.*, d.name AS donor_name, d.phone AS donor_phone,
                        d.address AS donor_address, u.name AS requester_name,
-                       t.pickup_photo, t.delivery_photo, t.driver_id, drv.name AS driver_name, drv.phone AS driver_phone
+                       t.pickup_photo, t.delivery_photo, t.driver_id, drv.name AS driver_name, drv.phone AS driver_phone,
+                       r.food_items, r.food_count
                 FROM requests r
                 JOIN donors d ON d.id = r.donor_id
                 JOIN users  u ON u.id = r.requested_by
@@ -198,6 +200,18 @@ if ($method === 'POST') {
     ]);
 
     $newId = (int)$pdo->lastInsertId();
+
+    // Auto-assign claims to all active captains
+    $captains = $pdo->query("
+        SELECT d.user_id FROM drivers d
+        JOIN users u ON u.id = d.user_id
+        WHERE d.is_captain = 1 AND u.is_active = 1
+    ")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($captains as $captainId) {
+        $pdo->prepare("INSERT IGNORE INTO request_claims (request_id, driver_id) VALUES (?,?)")
+            ->execute([$newId, $captainId]);
+    }
+
     jsonOut(['success' => true, 'id' => $newId, 'tracking_id' => 'RJ' . str_pad($newId, 5, '0', STR_PAD_LEFT)], 201);
 }
 
