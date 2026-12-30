@@ -370,8 +370,6 @@ export default function AdminPage() {
   const q = search.toLowerCase();
   const DONE = ['delivered','closed'];
   const filtered = requests.filter(r => {
-    // In requests tab, hide completed (they live in deliveries tab)
-    if (activeTab === 'requests' && DONE.includes(r.status)) return false;
     // In deliveries tab, show only completed
     if (activeTab === 'deliveries' && !DONE.includes(r.status)) return false;
     // Status filter pill
@@ -471,7 +469,7 @@ export default function AdminPage() {
               {activeTab === 'requests' ? 'Requests Dashboard' : activeTab === 'deliveries' ? 'All Deliveries' : activeTab === 'drivers' ? 'Driver Deliveries' : 'Analytics'}
             </h1>
             <p style={{ fontSize:14, color:'#64748b' }}>
-              {activeTab === 'requests' ? 'Active and pending food pickup requests' : activeTab === 'deliveries' ? 'Completed and closed deliveries' : activeTab === 'drivers' ? 'Per-driver delivery history and stats' : 'Impact metrics and operational data'}
+              {activeTab === 'requests' ? 'All food pickup requests' : activeTab === 'deliveries' ? 'Completed and closed deliveries' : activeTab === 'drivers' ? 'Per-driver delivery history and stats' : 'Impact metrics and operational data'}
             </p>
           </div>
           <div style={{ display:'flex', gap:6 }}>
@@ -566,6 +564,13 @@ export default function AdminPage() {
                   );
                 })}
                 <div style={{ marginLeft:'auto', display:'flex', gap:8 }}>
+                  {(filterStatus || search || dateFrom || dateTo) && (
+                    <button onClick={()=>{setFilter('');setSearch('');setDateFrom('');setDateTo('');}} style={{
+                      padding:'7px 14px', borderRadius:8, border:'1.5px solid #fca5a5',
+                      background:'#fff1f2', color:'#b91c1c', cursor:'pointer', fontSize:12, fontWeight:600,
+                      display:'flex', alignItems:'center', gap:5,
+                    }}>✕ Reset</button>
+                  )}
                   <button onClick={exportCSV} style={{
                     padding:'7px 14px', borderRadius:8, border:'1.5px solid #bbf7d0',
                     background:'#f0fdf4', color:'#166534', cursor:'pointer', fontSize:12, fontWeight:600,
