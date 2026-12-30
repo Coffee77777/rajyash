@@ -5,6 +5,10 @@ import Link from 'next/link';
 const API = 'https://slipms.com/rajyash-api';
 
 export default function GivePage() {
+  const [minReadyBy] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return new Date(Date.now() + 60000).toISOString().slice(0, 16);
+  });
   const [step, setStep] = useState<'form' | 'success'>('form');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -47,7 +51,8 @@ export default function GivePage() {
           const a = d.address || {};
           const parts = [
             a.road || a.pedestrian || a.footway || a.amenity,
-            a.neighbourhood || a.suburb,
+            a.neighbourhood || a.quarter,
+            a.suburb || a.city_district,
             a.city || a.town || a.village,
             a.state,
           ].filter(Boolean);
@@ -74,14 +79,19 @@ export default function GivePage() {
   function handlePhotos(files: FileList | null) {
     if (!files || files.length === 0) return;
     const newFiles = Array.from(files).filter(f => f.size <= 10 * 1024 * 1024);
-    const combined = [...photos, ...newFiles].slice(0, 5);
+    const combined = [...photos, ...newFiles];
+    if (combined.length > 3) { alert('Maximum 3 photos allowed'); return; }
     setPhotos(combined);
-    const previews: string[] = [];
-    combined.forEach((file, i) => {
+    const newPreviews: string[] = [];
+    let loaded = 0;
+    newFiles.forEach((file) => {
       const reader = new FileReader();
-      reader.onload = e => {
-        previews[i] = e.target?.result as string;
-        if (previews.filter(Boolean).length === combined.length) setPhotoPreviews([...previews]);
+      reader.onload = (e) => {
+        newPreviews.push(e.target?.result as string);
+        loaded++;
+        if (loaded === newFiles.length) {
+          setPhotoPreviews(prev => [...prev, ...newPreviews]);
+        }
       };
       reader.readAsDataURL(file);
     });
@@ -94,7 +104,7 @@ export default function GivePage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError(''); setLoading(true);
+    setError(''); setGpsError(''); setLoading(true);
     try {
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => v && fd.append(k, v));
@@ -293,6 +303,7 @@ export default function GivePage() {
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#1B5E38', marginBottom: 6 }}>Ready for Pickup By *</label>
               <input required type="datetime-local" value={form.ready_by} onChange={e => set('ready_by', e.target.value)}
+                min={minReadyBy}
                 style={inputStyle}
                 onFocus={e => { e.target.style.borderColor='#0F3D1F'; e.target.style.boxShadow='0 0 0 3px rgba(10,46,30,0.08)'; }}
                 onBlur={e => { e.target.style.borderColor='#e0ebe5'; e.target.style.boxShadow='none'; }} />
@@ -305,7 +316,7 @@ export default function GivePage() {
           <div style={{ marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '1.5px', color: '#C4963C', textTransform: 'uppercase' }}>Food Photos (Optional)</div>
-              {photos.length > 0 && photos.length < 5 && (
+              {photos.length > 0 && photos.length < 3 && (
                 <span style={{ fontSize: 12, color: '#1B5E38', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}
                   onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}>+ Add more</span>
               )}
@@ -320,7 +331,7 @@ export default function GivePage() {
                 style={{ border: '2px dashed #DDE8D8', borderRadius: 14, padding: '28px 20px', textAlign: 'center', cursor: 'pointer', background: '#FDFBF7', transition: 'all 0.2s' }}>
                 <div style={{ fontSize: 32, marginBottom: 8 }}>📸</div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: '#0F3D1F', marginBottom: 4 }}>Tap to add photos</div>
-                <div style={{ fontSize: 12, color: '#A8B5AD' }}>Up to 5 photos · JPG, PNG or WebP · Max 10 MB each</div>
+                <div style={{ fontSize: 12, color: '#A8B5AD' }}>Up to 3 photos · JPG, PNG or WebP · Max 10 MB each</div>
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))', gap: 10 }}>
@@ -332,7 +343,7 @@ export default function GivePage() {
                       style={{ position: 'absolute', top: 5, right: 5, width: 24, height: 24, borderRadius: '50%', background: 'rgba(0,0,0,0.6)', border: 'none', color: '#fff', fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
                   </div>
                 ))}
-                {photos.length < 5 && (
+                {photos.length < 3 && (
                   <div onClick={() => { if (fileRef.current) { fileRef.current.value = ''; fileRef.current.click(); } }}
                     style={{ borderRadius: 10, border: '2px dashed #DDE8D8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', aspectRatio: '1', cursor: 'pointer', background: '#FDFBF7', gap: 4 }}>
                     <span style={{ fontSize: 22, color: '#A8B5AD' }}>+</span>

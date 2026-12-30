@@ -3,6 +3,22 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 
+function playNotificationSound() {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const oscillator = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+    oscillator.frequency.setValueAtTime(660, ctx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    oscillator.start(ctx.currentTime);
+    oscillator.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
 const API = 'https://slipms.com/rajyash-api';
 
 type Trip = {
@@ -22,6 +38,7 @@ type Trip = {
 
 const STEPS = [
   { status: 'assigned',     label: 'Assigned',    icon: '📋' },
+  { status: 'accepted',     label: 'Accepted',    icon: '✓'  },
   { status: 'ride_started', label: 'Ride Started', icon: '🚗' },
   { status: 'picked_up',    label: 'Picked Up',    icon: '📦' },
   { status: 'delivered',    label: 'Delivered',    icon: '✅' },
@@ -45,8 +62,7 @@ export default function DriverPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(false);
   const [advancing, setAdvancing] = useState<number | null>(null);
-
-  const seenTripIds = useRef<Set<number>>(new Set());
+  const [advErr, setAdvErr] = useState('');
 
   // Pickup photo modal
   const [pickupModal, setPickupModal] = useState<Trip | null>(null);
@@ -77,18 +93,34 @@ export default function DriverPage() {
       if (res.ok) {
         const data = await res.json();
         setTrips(data);
-        // Notify on new assigned trips
-        if (Notification.permission === 'granted') {
+        // Notify on new assigned trips — persist seen IDs in sessionStorage
+        {
+          const stored = JSON.parse(sessionStorage.getItem('rj_seen_trips') || '[]');
+          const seen = new Set<number>(stored);
+          let hasNew = false;
           data.forEach((t: {id: number; status: string; donor_name?: string}) => {
-            if (t.status === 'assigned' && !seenTripIds.current.has(t.id)) {
-              new Notification('New trip assigned! 🚗', {
-                body: t.donor_name ? `Pickup from ${t.donor_name}` : 'A new pickup has been assigned to you.',
-                icon: '/rajyash-logo.png',
-              });
+            if (t.status === 'assigned' && !seen.has(t.id)) {
+              hasNew = true;
+              if (Notification.permission === 'granted') {
+                new Notification('New trip assigned! 🚗', {
+                  body: t.donor_name ? `Pickup from ${t.donor_name}` : 'A new pickup has been assigned to you.',
+                  icon: '/rajyash-logo.png',
+                });
+              }
+              seen.add(t.id);
             }
           });
+          if (hasNew) playNotificationSound();
+          data.forEach((t: {id: number}) => seen.add(t.id));
+          sessionStorage.setItem('rj_seen_trips', JSON.stringify([...seen]));
         }
-        data.forEach((t: {id: number}) => seenTripIds.current.add(t.id));
+      } else if (res.status === 401) {
+        sessionStorage.removeItem('rj_driver_token');
+        sessionStorage.removeItem('rj_driver_name');
+        setToken(null);
+      } else {
+        // non-401 error — keep showing existing trips, don't wipe the list
+        console.error('fetchTrips failed', res.status);
       }
     } finally {
       setLoading(false);
@@ -156,6 +188,7 @@ export default function DriverPage() {
     }
 
     setAdvancing(trip.id);
+    setAdvErr('');
     try {
       let res: Response;
       if (photoFile) {
@@ -187,6 +220,9 @@ export default function DriverPage() {
             : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(trip.pickup_address)}`;
           window.open(mapsUrl, '_blank');
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setAdvErr((errData as {error?: string}).error || 'Action failed, please try again');
       }
     } finally {
       setAdvancing(null);
@@ -246,6 +282,9 @@ export default function DriverPage() {
         setDeliveryPhotos([]);
         setDeliveryPreviews([]);
         fetchTrips(token!);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setDeliveryErr((errData as {error?: string}).error || 'Action failed, please try again');
       }
     } finally {
       setAdvancing(null);
@@ -518,6 +557,15 @@ export default function DriverPage() {
           </div>
         ) : (
           <>
+            {/* ── ADVANCE ERROR BANNER ── */}
+            {advErr && (
+              <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:12, padding:'12px 16px', marginBottom:16, display:'flex', alignItems:'center', gap:10 }}>
+                <span style={{ color:'#dc2626', fontSize:14 }}>⚠️</span>
+                <span style={{ fontSize:13, fontWeight:600, color:'#dc2626', flex:1 }}>{advErr}</span>
+                <button onClick={()=>setAdvErr('')} style={{ background:'none', border:'none', color:'#dc2626', cursor:'pointer', fontSize:16, padding:'0 4px' }}>✕</button>
+              </div>
+            )}
+
             {/* ── ACTIVE TRIPS ── */}
             {activeTrips.length > 0 && (
               <div style={{ marginBottom:28 }}>

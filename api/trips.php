@@ -59,7 +59,7 @@ if ($method === 'GET') {
         // Driver: list their own active trips (driver_id = me.sub)
         $stmt = $pdo->prepare("
             SELECT t.id, t.status, t.created_at,
-                   r.food_type, r.approx_kg, r.pickup_address, r.ready_by,
+                   r.food_type, r.approx_kg, r.pickup_address, r.pickup_lat, r.pickup_lng, r.ready_by,
                    don.name AS donor_name, don.phone AS donor_phone, don.address AS donor_address
             FROM trips t
             JOIN requests r   ON r.id   = t.request_id
@@ -106,6 +106,7 @@ function advanceTripStatus(PDO $pdo, array $me, int $id, string $status, ?string
         'ride_started' => 'ride_started',
         'picked_up'    => 'picked_up',
         'delivered'    => 'delivered',
+        'cancelled'    => 'cancelled',
         default        => null,
     };
     if ($reqStatus) {

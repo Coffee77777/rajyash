@@ -2,6 +2,22 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 
+function playNotificationSound() {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const oscillator = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+    oscillator.frequency.setValueAtTime(660, ctx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    oscillator.start(ctx.currentTime);
+    oscillator.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
 const API = 'https://slipms.com/rajyash-api';
 const UPLOADS = 'https://slipms.com/rajyash-api/';
 
@@ -11,6 +27,8 @@ type Request = {
   donor_phone: string;
   donor_address: string;
   pickup_address: string;
+  pickup_lat?: number | null;
+  pickup_lng?: number | null;
   food_type: string;
   approx_kg: number | null;
   ready_by: string;
@@ -24,7 +42,7 @@ type Request = {
   driver_phone?: string;
   driver_id?: number;
 };
-type Driver = { id: number; name: string; phone: string; vehicle_type: string; vehicle_number: string; };
+type Driver = { id: number; name: string; phone: string; vehicle_type: string; vehicle_number: string; is_active?: number; };
 
 const S_LABEL: Record<string, string> = {
   requested:'Requested', under_review:'Under Review', assigned:'Assigned',
@@ -91,6 +109,9 @@ export default function AdminPage() {
   const [driverErr, setDriverErr]       = useState('');
   const [driverCreated, setDriverCreated] = useState<{name:string;phone:string;password:string}|null>(null);
   const [currentPage, setCurrentPage]     = useState(1);
+  const [assignErr, setAssignErr]         = useState('');
+  const [statusErr, setStatusErr]         = useState('');
+  const [noteErr, setNoteErr]             = useState('');
   const PER_PAGE = 25;
 
   useEffect(() => {
@@ -114,21 +135,27 @@ export default function AdminPage() {
 
   useEffect(() => { if (token) fetchAll(token); }, [token, fetchAll]);
 
-  // Auto-refresh every 60 s — show banner if new requests arrived
+  // Auto-refresh every 2 minutes — fetch full list, show banner if new requests arrived
   useEffect(() => {
     if (!token) return;
     const iv = setInterval(async () => {
       try {
+        const prevCount = lastCountRef.current;
         const res = await fetch(`${API}/requests.php`, { headers: { Authorization:`Bearer ${token}` } });
         if (!res.ok) return;
-        const data = await res.json();
+        const data: Request[] = await res.json();
+        setRequests(data);
         const incoming = data.filter((r: Request) => r.status === 'requested').length;
-        if (lastCountRef.current > 0 && incoming > lastCountRef.current) {
-          setNewCount(incoming - lastCountRef.current);
+        if (prevCount > 0 && incoming > prevCount) {
+          setNewCount(c => c + (incoming - prevCount));
+          playNotificationSound();
         }
         lastCountRef.current = incoming;
+        // Also refresh drivers list
+        const dRes = await fetch(`${API}/drivers.php`, { headers: { Authorization:`Bearer ${token}` } });
+        if (dRes.ok) setDrivers(await dRes.json());
       } catch { /* silent */ }
-    }, 60000);
+    }, 120000);
     return () => clearInterval(iv);
   }, [token]);
 
@@ -143,18 +170,20 @@ export default function AdminPage() {
   async function addNote() {
     if (!detailModal || !noteText.trim()) return;
     setSavingNote(true);
+    setNoteErr('');
     try {
       const res = await fetch(`${API}/notes.php?request_id=${detailModal.id}`, {
         method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
         body: JSON.stringify({ note: noteText.trim() }),
       });
       if (res.ok) { setNoteText(''); fetchNotes(detailModal.id); }
+      else { setNoteErr('Failed to save note, try again'); }
     } finally { setSavingNote(false); }
   }
 
   function exportCSV() {
     const headers = ['ID','Donor','Phone','Food Type','Serves','Pickup Address','Status','Driver','Ready By','Submitted On'];
-    const rows = requests.map(r => [
+    const rows = filtered.map(r => [
       `RJ-${String(r.id).padStart(5,'0')}`,
       r.donor_name, r.donor_phone||'', r.food_type,
       r.approx_kg||'', r.pickup_address,
@@ -189,7 +218,13 @@ export default function AdminPage() {
         method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
         body: JSON.stringify({ user_id: d.id, vehicle_number: driverForm.vehicle_number }),
       });
-      if (!res2.ok) { const d2 = await res2.json(); setDriverErr(d2.error || 'Driver user created but profile setup failed'); return; }
+      if (!res2.ok) {
+        const d2 = await res2.json();
+        // Clean up orphaned user record
+        fetch(`${API}/drivers.php?id=${d.id}`, { method:'DELETE', headers:{ Authorization:`Bearer ${token}` } }).catch(()=>{});
+        setDriverErr(d2.error || 'Setup failed, driver was not created.');
+        return;
+      }
       setDriverCreated({ name: driverForm.name, phone: driverForm.phone, password: driverForm.password });
       setDriverModal(false);
       setDriverForm({ name:'', phone:'', password:'', vehicle_number:'' });
@@ -209,8 +244,10 @@ export default function AdminPage() {
     if (token && activeTab === 'analytics') fetchAnalytics(token);
   }, [token, activeTab, fetchAnalytics]);
 
-  // Reset to page 1 whenever filters change
-  useEffect(() => { setCurrentPage(1); }, [activeTab, filterStatus, search, dateFrom, dateTo]);
+  // Reset to page 1 and clear filters whenever tab changes
+  useEffect(() => { setCurrentPage(1); setFilter(''); setSearch(''); }, [activeTab]);
+  // Reset to page 1 whenever other filters change
+  useEffect(() => { setCurrentPage(1); }, [filterStatus, search, dateFrom, dateTo]);
 
   async function doLogin(e: React.FormEvent) {
     e.preventDefault(); setLoginErr(''); setLogging(true);
@@ -228,24 +265,30 @@ export default function AdminPage() {
   async function doAssign() {
     if (!assignModal || !assignDrv) return;
     setAssigning(true);
+    setAssignErr('');
     try {
       const res = await fetch(`${API}/requests.php?id=${assignModal.id}`, {
         method:'PATCH', headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
         body: JSON.stringify({driver_id:parseInt(assignDrv)}),
       });
+      const d = await res.json();
       if (res.ok) { setAssign(null); setAssignDrv(''); fetchAll(token!); }
+      else { setAssignErr(d.error || 'Failed to assign driver'); }
     } finally { setAssigning(false); }
   }
 
   async function doStatus() {
     if (!statusModal||!newStatus) return;
     setUpdating(true);
+    setStatusErr('');
     try {
       const res = await fetch(`${API}/requests.php?id=${statusModal.id}`, {
         method:'PUT', headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
         body: JSON.stringify({status:newStatus}),
       });
+      const d = await res.json();
       if (res.ok) { setStatusMod(null); setNewStatus(''); fetchAll(token!); }
+      else { setStatusErr(d.error || 'Failed to update status'); }
     } finally { setUpdating(false); }
   }
 
@@ -362,7 +405,7 @@ export default function AdminPage() {
   const stats = [
     { label:'Total Active',    count:requests.filter(r=>!['delivered','closed','cancelled'].includes(r.status)).length, icon:'📋', color:'#6366f1', light:'#eef2ff', filterKey:'' },
     { label:'Pending Review',  count:requests.filter(r=>r.status==='requested').length,  icon:'⏳', color:'#f59e0b', light:'#fefce8', filterKey:'requested' },
-    { label:'Active Trips',    count:requests.filter(r=>['assigned','accepted','ride_started','picked_up'].includes(r.status)).length, icon:'🚗', color:'#f97316', light:'#fff7ed', filterKey:'assigned' },
+    { label:'Active Trips',    count:requests.filter(r=>['assigned','accepted','ride_started','picked_up'].includes(r.status)).length, icon:'🚗', color:'#f97316', light:'#fff7ed', filterKey:'active' },
     { label:'Delivered',       count:requests.filter(r=>r.status==='delivered').length,  icon:'✅', color:'#22c55e', light:'#f0fdf4', filterKey:'delivered' },
     { label:'Closed',          count:requests.filter(r=>r.status==='closed').length,     icon:'🔒', color:'#64748b', light:'#f9fafb', filterKey:'closed' },
   ];
@@ -508,6 +551,8 @@ export default function AdminPage() {
             <div key={s.label} onClick={()=>{
             if (s.filterKey === 'delivered' || s.filterKey === 'closed') {
               setFilter(s.filterKey); setActiveTab('deliveries');
+            } else if (s.filterKey === 'active') {
+              setFilter(''); setActiveTab('requests');
             } else if (s.filterKey) {
               setFilter(s.filterKey); setActiveTab('requests');
             }
@@ -630,21 +675,36 @@ export default function AdminPage() {
                           fetch(`${API}/drivers.php?id=${drv.id}`, {
                             method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
                             body: JSON.stringify({ vehicle_number: newVehicle }),
-                          }).then(() => fetchAll(token!));
+                          }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
                         }}
                         style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500, flexShrink:0 }}>
                         Edit
                       </button>
                       <button
                         onClick={() => {
-                          if (!window.confirm(`Deactivate ${drv.name}? They won't be able to log in.`)) return;
+                          const isCurrentlyActive = drv.is_active !== 0;
+                          const action = isCurrentlyActive ? 'Off Duty' : 'On Duty';
+                          const confirmMsg = isCurrentlyActive
+                            ? `Mark ${drv.name} as Off Duty? They will be excluded from assignments.`
+                            : `Mark ${drv.name} as On Duty?`;
+                          if (!window.confirm(confirmMsg)) return;
                           fetch(`${API}/drivers.php?id=${drv.id}`, {
                             method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
-                            body: JSON.stringify({ is_active: false }),
+                            body: JSON.stringify({ is_active: isCurrentlyActive ? false : true }),
+                          }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
+                        }}
+                        style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #fde68a', background:'#fefce8', color:'#92400e', fontSize:12, cursor:'pointer', fontWeight:600, flexShrink:0 }}>
+                        Off Duty
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (!window.confirm(`Delete driver ${drv.name}? This cannot be undone.`)) return;
+                          fetch(`${API}/drivers.php?id=${drv.id}`, {
+                            method:'DELETE', headers:{ Authorization:`Bearer ${token}` },
                           }).then(() => fetchAll(token!));
                         }}
                         style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:12, cursor:'pointer', fontWeight:600, flexShrink:0 }}>
-                        Deactivate
+                        Delete
                       </button>
                     </div>
                   ))}
@@ -1077,15 +1137,17 @@ export default function AdminPage() {
             </div>
 
             <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#64748b', letterSpacing:'0.03em', textTransform:'uppercase', marginBottom:8 }}>Select Driver</label>
-            <select value={assignDrv} onChange={e=>setAssignDrv(e.target.value)} style={{...inp, marginBottom:24}}>
+            <select value={assignDrv} onChange={e=>setAssignDrv(e.target.value)} style={{...inp, marginBottom:8}}>
               <option value="">— Choose a driver —</option>
-              {drivers.map(d=>(
+              {drivers.filter(d=>d.is_active !== 0).map(d=>(
                 <option key={d.id} value={d.id}>{d.name} · {d.phone}{d.vehicle_number?` · ${d.vehicle_number}`:''}</option>
               ))}
             </select>
+            <div style={{ fontSize:11, color:'#94a3b8', marginBottom:16 }}>Off Duty drivers are excluded from assignment</div>
 
+            {assignErr && <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'10px 14px', color:'#dc2626', fontSize:13, marginBottom:16 }}>⚠️ {assignErr}</div>}
             <div style={{ display:'flex', gap:10 }}>
-              <button onClick={()=>setAssign(null)} style={{ flex:1, padding:'12px', borderRadius:10, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', cursor:'pointer', fontSize:14, fontWeight:500 }}>Cancel</button>
+              <button onClick={()=>{setAssign(null);setAssignErr('');}} style={{ flex:1, padding:'12px', borderRadius:10, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', cursor:'pointer', fontSize:14, fontWeight:500 }}>Cancel</button>
               <button onClick={doAssign} disabled={!assignDrv||assigning} style={{
                 flex:2, padding:'12px', borderRadius:10, border:'none',
                 background: assignDrv ? 'linear-gradient(135deg,#F59713,#FDB944)' : '#f1f5f9',
@@ -1137,8 +1199,9 @@ export default function AdminPage() {
               })}
             </div>
 
+            {statusErr && <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'10px 14px', color:'#dc2626', fontSize:13, marginBottom:16 }}>⚠️ {statusErr}</div>}
             <div style={{ display:'flex', gap:10 }}>
-              <button onClick={()=>setStatusMod(null)} style={{ flex:1, padding:'12px', borderRadius:10, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', cursor:'pointer', fontSize:14, fontWeight:500 }}>Cancel</button>
+              <button onClick={()=>{setStatusMod(null);setStatusErr('');}} style={{ flex:1, padding:'12px', borderRadius:10, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', cursor:'pointer', fontSize:14, fontWeight:500 }}>Cancel</button>
               <button onClick={doStatus} disabled={updating} style={{
                 flex:2, padding:'12px', borderRadius:10, border:'none',
                 background:'linear-gradient(135deg,#0A2E1E,#145C3A)',
@@ -1237,7 +1300,7 @@ export default function AdminPage() {
                     { label:'Food Type', value: req.food_type, span: false },
                     { label:'Serves', value: req.approx_kg ? `~${req.approx_kg} people` : '—', span: false },
                     { label:'Donor Address', value: req.donor_address || '—', span: true },
-                    { label:'Pickup Address', value: req.pickup_address, span: true },
+                    { label:'Pickup Address', value: req.pickup_address, span: true, mapsUrl: (req.pickup_lat && req.pickup_lng) ? `https://www.google.com/maps?q=${req.pickup_lat},${req.pickup_lng}` : undefined },
                     { label:'Ready By', value: req.ready_by ? new Date(req.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—', span: false },
                     { label:'Submitted On', value: req.created_at ? new Date(req.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—', span: false },
                     ...(req.driver_name ? [
@@ -1251,6 +1314,9 @@ export default function AdminPage() {
                         ? <a href={item.link} style={{ fontSize:14, color:'#1B5E38', fontWeight:600, textDecoration:'none' }}>{item.value}</a>
                         : <div style={{ fontSize:14, color:'#0f172a', fontWeight:500, lineHeight:1.4 }}>{item.value}</div>
                       }
+                      {'mapsUrl' in item && item.mapsUrl && (
+                        <a href={item.mapsUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize:12, color:'#1B5E38', fontWeight:600, textDecoration:'none', display:'inline-flex', alignItems:'center', gap:4, marginTop:4 }}>📍 View on Maps</a>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1317,6 +1383,7 @@ export default function AdminPage() {
                       ))}
                     </div>
                   )}
+                  {noteErr && <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'8px 12px', color:'#dc2626', fontSize:12, marginBottom:8 }}>⚠️ {noteErr}</div>}
                   <div style={{ display:'flex', gap:8 }}>
                     <input
                       type="text" placeholder="Add a note… (e.g. called donor, ready at 6pm)"

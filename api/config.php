@@ -10,10 +10,12 @@ $jwt_secret = getenv('JWT_SECRET') ?: 'change_me_in_production';
 
 // ── CORS ─────────────────────────────────────────────────────────
 function cors(): void {
-    $allowed = ['https://rajyash.vercel.app', 'http://localhost:3000', 'http://localhost:3001'];
+    $allowed = ['https://rajyash.vercel.app','https://rajyash-git-main-coffee77777.vercel.app','http://localhost:3000','http://localhost:3001'];
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-    if (in_array($origin, $allowed, true)) {
+    if (in_array($origin, $allowed, true) || preg_match('/^https:\/\/rajyash.*\.vercel\.app$/', $origin)) {
         header("Access-Control-Allow-Origin: $origin");
+    } else {
+        header("Access-Control-Allow-Origin: https://rajyash.vercel.app");
     }
     header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
     header('Access-Control-Allow-Headers: Content-Type, Authorization');
@@ -48,6 +50,7 @@ function jwtEncode(array $payload): string {
     global $jwt_secret;
     $header  = base64url(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
     $payload['iat'] = time();
+    $payload['exp'] = time() + 86400 * 30;
     $body    = base64url(json_encode($payload));
     $sig     = base64url(hash_hmac('sha256', "$header.$body", $jwt_secret, true));
     return "$header.$body.$sig";
@@ -61,7 +64,9 @@ function jwtDecode(string $token): ?array {
     $expected = base64url(hash_hmac('sha256', "$header.$body", $jwt_secret, true));
     if (!hash_equals($expected, $sig)) return null;
     $payload = json_decode(base64_decode(strtr($body, '-_', '+/')), true);
-    return $payload ?: null;
+    if (!$payload) return null;
+    if (isset($payload['exp']) && $payload['exp'] < time()) return null;
+    return $payload;
 }
 
 function base64url(string $data): string {

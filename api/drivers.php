@@ -28,13 +28,13 @@ if ($method === 'GET') {
         jsonOut($row);
     }
 
-    // List active drivers
+    // List all drivers (active and off duty), exclude deleted
     $stmt = $pdo->prepare("
-        SELECT u.id, u.name, u.phone,
+        SELECT u.id, u.name, u.phone, u.is_active,
                d.vehicle_number, d.rate_per_km
         FROM users u
         JOIN drivers d ON d.user_id = u.id
-        WHERE u.role = 'driver' AND u.is_active = 1
+        WHERE u.role = 'driver'
         ORDER BY u.name
     ");
     $stmt->execute();
@@ -102,6 +102,18 @@ if ($method === 'PUT') {
     }
 
     auditLog($pdo, $me['sub'], 'update_driver', 'users', $id, $body);
+    jsonOut(['success' => true]);
+}
+
+if ($method === 'DELETE') {
+    $me = requireAuth();
+    requireRole($me, ['admin']);
+    $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+    if (!$id) jsonOut(['error' => 'id required'], 400);
+    // Soft delete — deactivate and remove from drivers table
+    $pdo->prepare("DELETE FROM drivers WHERE user_id = ?")->execute([$id]);
+    $pdo->prepare("UPDATE users SET is_active = 0, role = 'deleted' WHERE id = ? AND role = 'driver'")->execute([$id]);
+    auditLog($pdo, $me['sub'], 'delete_driver', 'users', $id, []);
     jsonOut(['success' => true]);
 }
 

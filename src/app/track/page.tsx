@@ -62,7 +62,8 @@ function TrackContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const currentStep = request ? STEPS.findIndex(s => s.key === request.status) : -1;
+  const isCancelled = request?.status === 'cancelled';
+  const currentStep = request && !isCancelled ? STEPS.findIndex(s => s.key === request.status) : -1;
   const activeStep = currentStep >= 0 ? STEPS[currentStep] : null;
 
   return (
@@ -220,11 +221,19 @@ function TrackContent() {
 
             {/* Timeline */}
             <div style={{ padding:'32px 28px 36px' }}>
-              <div style={{ fontSize:10, fontWeight:700, letterSpacing:'2px', color:'#C4963C', marginBottom:28, textTransform:'uppercase' }}>
+              {/* Cancelled terminal state */}
+              {isCancelled && (
+                <div style={{ background:'#f9fafb', border:'1.5px solid #d1d5db', borderRadius:16, padding:'24px', marginBottom:28, textAlign:'center' }}>
+                  <div style={{ fontSize:36, marginBottom:12 }}>❌</div>
+                  <div style={{ fontSize:18, fontWeight:800, color:'#374151', marginBottom:6 }}>Request Cancelled</div>
+                  <div style={{ fontSize:13, color:'#6b7280' }}>This food rescue request has been cancelled.</div>
+                </div>
+              )}
+              {!isCancelled && <div style={{ fontSize:10, fontWeight:700, letterSpacing:'2px', color:'#C4963C', marginBottom:28, textTransform:'uppercase' }}>
                 Live Status Timeline
-              </div>
+              </div>}
 
-              <div style={{ position:'relative' }}>
+              {!isCancelled && <div style={{ position:'relative' }}>
                 {/* Vertical connecting line */}
                 <div style={{
                   position:'absolute', left:19, top:20, bottom:20, width:2,
@@ -311,7 +320,7 @@ function TrackContent() {
                     );
                   })}
                 </div>
-              </div>
+              </div>}
 
               {/* Pickup photo */}
               {request.pickup_photo && (
@@ -325,6 +334,25 @@ function TrackContent() {
                   />
                 </div>
               )}
+
+              {request.delivery_photo && (() => {
+                const dPhotos = (request.delivery_photo as string).split(',').map((p: string) => p.trim()).filter(Boolean);
+                return (
+                  <div style={{ marginTop:24, paddingTop:20, borderTop:'1.5px solid #f0ebe5' }}>
+                    <div style={{ fontSize:10, fontWeight:700, letterSpacing:'2px', color:'#22c55e', marginBottom:10, textTransform:'uppercase' }}>
+                      ✅ Delivery Photo{dPhotos.length > 1 ? `s (${dPhotos.length})` : ''}
+                    </div>
+                    <div style={{ display:'grid', gridTemplateColumns: dPhotos.length > 1 ? '1fr 1fr' : '1fr', gap:8 }}>
+                      {dPhotos.map((p: string, i: number) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={i} src={'https://slipms.com/rajyash-api/' + p} alt={`Delivery ${i+1}`}
+                          style={{ width:'100%', borderRadius:12, objectFit:'cover', maxHeight:240, display:'block', border:'2px solid #bbf7d0' }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Footer action */}
               <div style={{ marginTop:32, paddingTop:24, borderTop:'1.5px solid #f0ebe5', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:12 }}>

@@ -68,7 +68,7 @@ if ($method === 'GET') {
                 LEFT JOIN users drv ON drv.id = t.driver_id";
         $params = [];
         if ($status) { $sql .= " WHERE r.status = ?"; $params[] = $status; }
-        $sql .= " ORDER BY r.created_at DESC LIMIT 200";
+        $sql .= " ORDER BY r.created_at DESC LIMIT 500";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         jsonOut($stmt->fetchAll());
@@ -169,22 +169,22 @@ if ($method === 'POST') {
     }
 
     // Create or find requester user (public submitter gets requester role)
+    // INSERT IGNORE so we never fail if phone exists with any role (e.g. driver)
+    $pdo->prepare(
+        "INSERT IGNORE INTO users (phone, name, role) VALUES (?,?,?)"
+    )->execute([$donorPhone, trim($body['donor_name']), 'requester']);
     $rstmt = $pdo->prepare("SELECT id FROM users WHERE phone = ? LIMIT 1");
     $rstmt->execute([$donorPhone]);
     $reqUser = $rstmt->fetch();
-    if ($reqUser) {
-        $requesterId = $reqUser['id'];
-    } else {
-        $pdo->prepare(
-            "INSERT INTO users (phone, name, role) VALUES (?,?,?)"
-        )->execute([$donorPhone, trim($body['donor_name']), 'requester']);
-        $requesterId = (int)$pdo->lastInsertId();
-    }
+    $requesterId = (int)$reqUser['id'];
+
+    $lat = isset($_POST['pickup_lat']) && $_POST['pickup_lat'] !== '' ? (float)$_POST['pickup_lat'] : null;
+    $lng = isset($_POST['pickup_lng']) && $_POST['pickup_lng'] !== '' ? (float)$_POST['pickup_lng'] : null;
 
     $pdo->prepare("
         INSERT INTO requests
-            (donor_id, requested_by, food_type, approx_kg, ready_by, pickup_address, photo_path, status)
-        VALUES (?,?,?,?,?,?,?,'requested')
+            (donor_id, requested_by, food_type, approx_kg, ready_by, pickup_address, pickup_lat, pickup_lng, photo_path, status)
+        VALUES (?,?,?,?,?,?,?,?,?,'requested')
     ")->execute([
         $donorId,
         $requesterId,
@@ -192,6 +192,8 @@ if ($method === 'POST') {
         isset($body['approx_kg']) && $body['approx_kg'] !== '' ? (float)$body['approx_kg'] : null,
         date('Y-m-d H:i:s', strtotime($readyBy)),
         trim($body['pickup_address']),
+        $lat,
+        $lng,
         $photoPath,
     ]);
 
@@ -268,7 +270,7 @@ if ($method === 'PATCH') {
             ->execute([$driverId, $trip['id']]);
         $tripId = $trip['id'];
     } else {
-        $pdo->prepare("INSERT INTO trips (request_id, driver_id) VALUES (?,?)")
+        $pdo->prepare("INSERT INTO trips (request_id, driver_id, status) VALUES (?,?,'assigned')")
             ->execute([$id, $driverId]);
         $tripId = (int)$pdo->lastInsertId();
     }
