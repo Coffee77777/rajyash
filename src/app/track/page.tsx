@@ -333,6 +333,26 @@ function TrackContent() {
                 </div>
               </div>}
 
+              {/* Food photos submitted with donation */}
+              {request.photo_path && (() => {
+                const foodPhotos = (request.photo_path as string).split(',').map((p: string) => p.trim()).filter(Boolean);
+                return foodPhotos.length > 0 ? (
+                  <div style={{ marginTop:24, paddingTop:20, borderTop:'1.5px solid #f0ebe5' }}>
+                    <div style={{ fontSize:10, fontWeight:700, letterSpacing:'2px', color:'#f59e0b', marginBottom:10, textTransform:'uppercase' }}>
+                      🍱 Food Photo{foodPhotos.length > 1 ? 's' : ''}
+                    </div>
+                    <div style={{ display:'grid', gridTemplateColumns: foodPhotos.length > 1 ? '1fr 1fr' : '1fr', gap:8 }}>
+                      {foodPhotos.map((p: string, i: number) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={i} src={'https://slipms.com/rajyash-api/' + p} alt={`Food photo ${i+1}`}
+                          style={{ width:'100%', borderRadius:12, objectFit:'cover', maxHeight:220, display:'block', border:'2px solid #fde68a' }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+
               {/* Pickup photo */}
               {request.pickup_photo && (
                 <div style={{ marginTop:24, paddingTop:20, borderTop:'1.5px solid #f0ebe5' }}>

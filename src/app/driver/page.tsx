@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
+import { useLang } from '../../contexts/LanguageContext';
+import LanguageSelector from '../../components/LanguageSelector';
 
 function playNotificationSound() {
   try {
@@ -76,6 +78,7 @@ const NEXT_ACTION: Record<string, { label: string; next: string; color: string }
 };
 
 export default function DriverPage() {
+  const { lang } = useLang();
   const [token, setToken] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -479,6 +482,9 @@ export default function DriverPage() {
           flex: 1, background: '#FDFBF7', display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '48px 40px', position: 'relative',
         }}>
+          <div style={{ position:'absolute', top:16, right:20 }}>
+            <LanguageSelector />
+          </div>
           {/* Accent bar */}
           <div style={{
             position: 'absolute', left: 0, top: '15%', bottom: '15%', width: 4,
@@ -623,7 +629,8 @@ export default function DriverPage() {
             <div style={{ fontSize:10, color:'#94a3b8' }}>Driver Portal</div>
           </div>
         </div>
-        <div style={{ display:'flex', gap:6, flexShrink:0 }}>
+        <div style={{ display:'flex', gap:6, alignItems:'center', flexShrink:0 }}>
+          <LanguageSelector />
           <button onClick={()=>fetchTrips(token!)} style={{
             padding:'7px 12px', borderRadius:8, border:'1.5px solid #e2e8f0',
             background:'#fff', color:'#64748b', cursor:'pointer', fontSize:13, fontWeight:500,

@@ -1278,6 +1278,7 @@ export default function AdminPage() {
                       {thumbs.map((url,i) => (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img key={i} src={url} alt={`Photo ${i+1}`} onClick={()=>setLightbox(url)}
+                          onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                           style={{ width:'100%', aspectRatio:'1', objectFit:'cover', borderRadius:12, cursor:'zoom-in', border:'1.5px solid #f0f4f8' }}
                         />
                       ))}
@@ -1293,6 +1294,7 @@ export default function AdminPage() {
                     </div>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={UPLOADS + req.pickup_photo} alt="Pickup" onClick={()=>setLightbox(UPLOADS + req.pickup_photo!)}
+                      onError={e => { (e.target as HTMLImageElement).parentElement!.style.display = 'none'; }}
                       style={{ width:'100%', maxHeight:220, objectFit:'cover', borderRadius:14, cursor:'zoom-in', border:'2px solid #cffafe', display:'block' }}
                     />
                   </div>
@@ -1310,6 +1312,7 @@ export default function AdminPage() {
                         {photos.map((p, i) => (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img key={i} src={UPLOADS + p} alt={`Delivery ${i+1}`} onClick={()=>setLightbox(UPLOADS + p)}
+                            onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
                             style={{ width:'100%', maxHeight:220, objectFit:'cover', borderRadius:14, cursor:'zoom-in', border:'2px solid #bbf7d0', display:'block' }}
                           />
                         ))}
