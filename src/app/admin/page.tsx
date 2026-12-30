@@ -35,6 +35,8 @@ type Request = {
   status: string;
   created_at: string;
   requester_name: string;
+  food_count?: number;
+  food_items?: string;
   photo_path?: string;
   pickup_photo?: string;
   delivery_photo?: string;
@@ -173,6 +175,12 @@ export default function AdminPage() {
     return () => clearInterval(iv);
   }, [token]);
 
+  // K — tab title shows pending count
+  useEffect(() => {
+    const pending = requests.filter(r => r.status === 'requested').length;
+    document.title = pending > 0 ? `(${pending}) Admin · Rajyash` : 'Admin · Rajyash';
+  }, [requests]);
+
   async function fetchNotes(requestId: number) {
     if (!token) return;
     try {
@@ -307,6 +315,73 @@ export default function AdminPage() {
   }
 
   function logout() { sessionStorage.removeItem('rj_admin_token'); sessionStorage.removeItem('rj_admin_name'); setToken(null); }
+
+  // E — one-tap close for delivered trips
+  async function closeTrip(req: Request) {
+    if (!token) return;
+    try {
+      const res = await fetch(`${API}/requests.php?id=${req.id}`, {
+        method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+        body: JSON.stringify({ status:'closed' }),
+      });
+      if (res.ok) { setDetail(null); fetchAll(token); }
+    } catch { /* silent */ }
+  }
+
+  // I — delivery report PDF
+  function printReport(req: Request) {
+    const trackUrl = `https://rajyash.vercel.app/track?id=RJ-${String(req.id).padStart(5,'0')}`;
+    const photoHtml = [
+      ...(req.photo_path ? req.photo_path.split(',').map(p=>`<img src="${UPLOADS}${p.trim()}" alt="Food Photo"/>`) : []),
+      ...(req.delivery_photo ? req.delivery_photo.split(',').map(p=>`<img src="${UPLOADS}${p.trim()}" alt="Delivery Photo"/>`) : []),
+    ].join('');
+    const html = `<!DOCTYPE html><html><head><title>Delivery Report · RJ-${String(req.id).padStart(5,'0')}</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:0;padding:40px;color:#0f172a;background:#fff;}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;border-bottom:2.5px solid #0F3D1F;padding-bottom:18px;}
+  .logo{font-size:22px;font-weight:900;color:#0F3D1F;}
+  .trip{font-size:20px;font-weight:800;color:#C4963C;}
+  .badge{display:inline-block;background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;margin-top:4px;}
+  .sec{margin-bottom:22px;}
+  .sec-title{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;margin-bottom:10px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .f label{font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:2px;}
+  .f span{font-size:13px;color:#0f172a;font-weight:500;}
+  .photos{display:flex;gap:10px;flex-wrap:wrap;}
+  .photos img{width:190px;height:140px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;}
+  .footer{margin-top:36px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between;}
+  @media print{body{padding:20px;}}
+</style></head><body>
+<div class="hdr">
+  <div><div class="logo">🌿 Rajyash Foundation</div><div style="font-size:11px;color:#64748b;margin-top:3px">Delivery Trip Report</div></div>
+  <div style="text-align:right"><div class="trip">RJ-${String(req.id).padStart(5,'0')}</div><div class="badge">${S_LABEL[req.status]||req.status}</div></div>
+</div>
+<div class="sec">
+  <div class="sec-title">Donor Information</div>
+  <div class="grid">
+    <div class="f"><label>Name</label><span>${req.donor_name}</span></div>
+    <div class="f"><label>Phone</label><span>${req.donor_phone||'—'}</span></div>
+    <div class="f"><label>Donor Address</label><span>${req.donor_address||'—'}</span></div>
+    <div class="f"><label>Pickup Address</label><span>${req.pickup_address}</span></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sec-title">Food Details</div>
+  <div class="grid">
+    <div class="f"><label>Food Type</label><span>${req.food_type}</span></div>
+    <div class="f"><label>Serves</label><span>${req.approx_kg?`~${req.approx_kg} people`:'—'}</span></div>
+    <div class="f"><label>Ready By</label><span>${req.ready_by?new Date(req.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</span></div>
+    <div class="f"><label>Submitted On</label><span>${req.created_at?new Date(req.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</span></div>
+  </div>
+</div>
+${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div class="grid"><div class="f"><label>Name</label><span>${req.driver_name}</span></div><div class="f"><label>Phone</label><span>${req.driver_phone||'—'}</span></div></div></div>`:''}
+${photoHtml?`<div class="sec"><div class="sec-title">Photos</div><div class="photos">${photoHtml}</div></div>`:''}
+<div class="footer"><span>Generated by Rajyash Admin · ${new Date().toLocaleString('en-IN')}</span><span>Track: ${trackUrl}</span></div>
+<script>window.onload=function(){window.print();}</script>
+</body></html>`;
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); }
+  }
 
   // ── LOGIN ────────────────────────────────────────────────────────
   if (!token) return (
@@ -899,7 +974,7 @@ export default function AdminPage() {
                           <div style={{ width:26, height:26, borderRadius:8, background: i===0?'#fef9ec':i===1?'#f1f5f9':'#f8fafc', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800, color: i===0?'#C4963C':i===1?'#94a3b8':'#cbd5e1', flexShrink:0 }}>{i+1}</div>
                           <div style={{ flex:1, minWidth:0 }}>
                             <div style={{ fontSize:13, fontWeight:600, color:'#0f172a', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{d.name}</div>
-                            <div style={{ fontSize:11, color:'#94a3b8' }}>{d.trips} trips · {Math.round(d.total_kg)} kg</div>
+                            <div style={{ fontSize:11, color:'#94a3b8' }}>{d.trips} trips · ~{Math.round(d.total_kg)} people served</div>
                           </div>
                           <div style={{ fontSize:14, fontWeight:800, color:'#1B5E38' }}>{d.trips}</div>
                         </div>
@@ -1016,7 +1091,7 @@ export default function AdminPage() {
                       <div style={{ fontWeight:700, color:'#0f172a', fontSize:14 }}>{req.donor_name}</div>
                       <div style={{ color:'#64748b', fontSize:13, marginTop:1 }}>
                         {req.food_type}
-                        {req.approx_kg ? <span style={{ color:'#94a3b8' }}> · {req.approx_kg} people</span> : ''}
+                        {req.approx_kg ? <span style={{ color:'#94a3b8' }}> · {req.approx_kg} serves</span> : ''}
                       </div>
                       <div style={{ color:'#94a3b8', fontSize:12, marginTop:2, display:'flex', alignItems:'center', gap:4 }}>
                         <span>📍</span>{req.pickup_address}
@@ -1076,6 +1151,18 @@ export default function AdminPage() {
                       onMouseEnter={e=>{e.currentTarget.style.background='#ede9fe';}}
                       onMouseLeave={e=>{e.currentTarget.style.background='#f5f3ff';}}>
                         ↺ Reassign
+                      </button>
+                    )}
+                    {req.status === 'delivered' && (
+                      <button onClick={e=>{e.stopPropagation();closeTrip(req);}} style={{
+                        padding:'7px 16px', borderRadius:8, border:'1.5px solid #22c55e',
+                        background:'#f0fdf4', color:'#166534',
+                        fontSize:12, cursor:'pointer', fontWeight:700,
+                        transition:'all 0.15s', display:'flex', alignItems:'center', gap:5,
+                      }}
+                      onMouseEnter={e=>{e.currentTarget.style.background='#dcfce7';}}
+                      onMouseLeave={e=>{e.currentTarget.style.background='#f0fdf4';}}>
+                        ✓ Close Trip
                       </button>
                     )}
                   </div>
@@ -1327,6 +1414,7 @@ export default function AdminPage() {
                     { label:'Donor / Organisation', value: req.donor_name, span: false },
                     { label:'Phone', value: req.donor_phone || '—', link: req.donor_phone ? `tel:${req.donor_phone}` : undefined, span: false },
                     { label:'Food Type', value: req.food_type, span: false },
+                    { label:'No. of Dishes', value: req.food_count ? String(req.food_count) : '—', span: false },
                     { label:'Serves', value: req.approx_kg ? `~${req.approx_kg} people` : '—', span: false },
                     { label:'Donor Address', value: req.donor_address || '—', span: true },
                     { label:'Pickup Address', value: req.pickup_address, span: true, mapsUrl: (req.pickup_lat && req.pickup_lng) ? `https://www.google.com/maps?q=${req.pickup_lat},${req.pickup_lng}` : undefined },
@@ -1441,6 +1529,10 @@ export default function AdminPage() {
                     flex:1, minWidth:120, padding:'11px 16px', borderRadius:10, border:'1.5px solid #e2e8f0',
                     background:'#fff', color:'#334155', fontSize:13, cursor:'pointer', fontWeight:600,
                   }}>✏️ Edit Status</button>
+                  <button onClick={()=>printReport(req)} style={{
+                    flex:1, minWidth:120, padding:'11px 16px', borderRadius:10, border:'1.5px solid #e2e8f0',
+                    background:'#fff', color:'#334155', fontSize:13, cursor:'pointer', fontWeight:600,
+                  }}>🖨️ Print Report</button>
                   {['requested','under_review'].includes(req.status) && (
                     <button onClick={()=>{setAssign(req);setAssignDrv('');setDetail(null);}} style={{
                       flex:2, minWidth:160, padding:'11px 20px', borderRadius:10, border:'none',
@@ -1455,6 +1547,14 @@ export default function AdminPage() {
                       border:'1.5px solid #8b5cf6', background:'#f5f3ff', color:'#5b21b6',
                       fontSize:13, cursor:'pointer', fontWeight:700,
                     }}>↺ Reassign Driver</button>
+                  )}
+                  {req.status === 'delivered' && (
+                    <button onClick={()=>closeTrip(req)} style={{
+                      flex:2, minWidth:160, padding:'11px 20px', borderRadius:10, border:'none',
+                      background:'linear-gradient(135deg,#22c55e,#16a34a)', color:'#fff',
+                      fontSize:13, cursor:'pointer', fontWeight:700,
+                      boxShadow:'0 4px 16px rgba(34,197,94,0.3)',
+                    }}>✓ Close Trip</button>
                   )}
                 </div>
               </div>

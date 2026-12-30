@@ -200,6 +200,7 @@ function TrackContent() {
                   request.approx_kg ? { label:'Serves', value: `~${request.approx_kg} people` } : null,
                   { label:'Pickup Location', value: request.pickup_address },
                   request.donor_name ? { label:'Donated By', value: request.donor_name } : null,
+                  request.ready_by ? { label:'Ready By', value: (() => { try { return new Date(request.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch { return '—'; } })() } : null,
                 ].filter(Boolean).map((d, i) => d && (
                   <div key={i}>
                     <div style={{ fontSize:10, color:'rgba(168,197,181,0.45)', fontWeight:600, letterSpacing:'1px', marginBottom:3 }}>{d.label.toUpperCase()}</div>

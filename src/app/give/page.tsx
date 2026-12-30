@@ -28,6 +28,31 @@ export default function GivePage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   // GPS / location state
+  const [donorSuggestion, setDonorSuggestion] = useState<{name:string;address:string}|null>(null);
+
+  // N — look up returning donor from localStorage on phone blur
+  function lookupDonor(phone: string) {
+    const digits = phone.replace(/\D/g,'');
+    if (digits.length < 7) return;
+    try {
+      const saved = localStorage.getItem(`rj_donor_${digits}`);
+      if (saved) {
+        const data = JSON.parse(saved) as {name:string;address:string};
+        if (data.name) setDonorSuggestion(data);
+      }
+    } catch {}
+  }
+
+  function applyDonorSuggestion() {
+    if (!donorSuggestion) return;
+    setForm(f => ({
+      ...f,
+      donor_name: donorSuggestion.name,
+      ...(donorSuggestion.address ? { donor_address: donorSuggestion.address } : {}),
+    }));
+    setDonorSuggestion(null);
+  }
+
   const [gpsLoading, setGpsLoading]   = useState(false);
   const [gpsConfirmed, setGpsConfirmed] = useState(false);
   const [gpsError, setGpsError]       = useState('');
@@ -136,6 +161,12 @@ export default function GivePage() {
       const data = await res.json();
       if (!res.ok || data.error) { setError(data.error || 'Something went wrong. Please try again.'); return; }
       setTrackingId(data.tracking_id || 'RJ-' + String(data.id).padStart(5, '0'));
+      // Save donor info for quick-fill on return visits
+      if (form.donor_phone && form.donor_name) {
+        try {
+          localStorage.setItem(`rj_donor_${form.donor_phone.replace(/\D/g,'')}`, JSON.stringify({ name: form.donor_name, address: form.donor_address || '' }));
+        } catch {}
+      }
       setStep('success');
     } catch { setError('Network error. Please check your connection.'); }
     finally { setLoading(false); }
@@ -149,36 +180,86 @@ export default function GivePage() {
     transition: 'border-color 0.2s, box-shadow 0.2s',
   };
 
-  if (step === 'success') return (
-    <div style={{ minHeight: '100vh', background: '#0F3D1F', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div style={{ background: '#fff', borderRadius: 28, padding: '56px 48px', maxWidth: 480, width: '100%', textAlign: 'center', boxShadow: '0 40px 120px rgba(0,0,0,0.3)' }}>
-        <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'linear-gradient(135deg, #1B5E38, #0F3D1F)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px', fontSize: 36 }}>✅</div>
-        <h2 style={{ fontSize: 28, fontWeight: 900, color: '#0F3D1F', marginBottom: 10, letterSpacing: '-0.5px' }}>Request Submitted!</h2>
-        <p style={{ color: '#6B8A7A', fontSize: 16, lineHeight: 1.6, marginBottom: 32 }}>
-          Thank you. Our team will review and assign a driver shortly. Use your tracking ID to check status.
-        </p>
-        <div style={{ background: '#FDFBF7', border: '2px dashed #C4963C', borderRadius: 16, padding: '20px 24px', marginBottom: 32 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#C4963C', letterSpacing: '1px', marginBottom: 6, textTransform: 'uppercase' }}>Your Tracking ID</div>
-          <div style={{ fontSize: 36, fontWeight: 900, color: '#0F3D1F', letterSpacing: '-1px' }}>{trackingId}</div>
-        </div>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Link href="/" style={{ padding: '13px 24px', borderRadius: 50, border: '1.5px solid #0F3D1F', background: 'transparent', color: '#0F3D1F', fontSize: 14, fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-            ← Back to Home
-          </Link>
-          <Link href={`/track?id=${trackingId}`} className="btn-gold" style={{ fontSize: 15 }}>Track Status →</Link>
-          <button onClick={() => {
-            setStep('form');
-            setForm({ donor_name:'', donor_phone:'', donor_address:'', approx_kg:'', ready_by:'', pickup_address:'' });
-            setFoodCount(1); setFoodItems(['']);
-            setPhotos([]); setPhotoPreviews([]);
-            setPinLat(null); setPinLng(null); setGpsConfirmed(false);
-          }} style={{ padding: '13px 24px', borderRadius: 50, border: '1.5px solid #e0ebe5', background: '#fff', color: '#0F3D1F', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-            Submit Another
-          </button>
+  if (step === 'success') {
+    const trackUrl = `https://rajyash.vercel.app/track?id=${trackingId}`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(trackUrl)}`;
+    function resetForm() {
+      setStep('form');
+      setForm({ donor_name:'', donor_phone:'', donor_address:'', approx_kg:'', ready_by:'', pickup_address:'' });
+      setFoodCount(1); setFoodItems(['']);
+      setPhotos([]); setPhotoPreviews([]);
+      setPinLat(null); setPinLng(null); setGpsConfirmed(false);
+      setDonorSuggestion(null);
+    }
+    return (
+      <div style={{ minHeight:'100vh', background:'linear-gradient(160deg,#0F3D1F 0%,#1B5E38 100%)', display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}>
+        <div style={{ background:'#fff', borderRadius:28, maxWidth:460, width:'100%', overflow:'hidden', boxShadow:'0 40px 120px rgba(0,0,0,0.4)' }}>
+          {/* Header stripe */}
+          <div style={{ background:'linear-gradient(135deg,#0F3D1F,#1B5E38)', padding:'32px 40px', textAlign:'center' }}>
+            <div style={{ width:60, height:60, borderRadius:'50%', background:'rgba(255,255,255,0.15)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 14px', fontSize:26 }}>✅</div>
+            <h2 style={{ fontSize:22, fontWeight:900, color:'#fff', margin:'0 0 5px', letterSpacing:'-0.5px' }}>Request Submitted!</h2>
+            <p style={{ color:'rgba(255,255,255,0.6)', fontSize:13, margin:0 }}>Our team will assign a driver shortly</p>
+          </div>
+
+          <div style={{ padding:'28px 32px' }}>
+            {/* Tracking ID */}
+            <div style={{ background:'#FDFBF7', border:'2px dashed #C4963C', borderRadius:14, padding:'16px 20px', marginBottom:24, textAlign:'center' }}>
+              <div style={{ fontSize:10, fontWeight:700, color:'#C4963C', letterSpacing:'1.5px', marginBottom:5, textTransform:'uppercase' }}>Your Tracking ID</div>
+              <div style={{ fontSize:32, fontWeight:900, color:'#0F3D1F', letterSpacing:'-1px' }}>{trackingId}</div>
+            </div>
+
+            {/* QR Code */}
+            <div style={{ textAlign:'center', marginBottom:22 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qrUrl} alt="QR Code" width={150} height={150} style={{ borderRadius:12, border:'3px solid #f0ebe5' }} />
+              <div style={{ fontSize:11, color:'#94a3b8', marginTop:7 }}>Scan to track your donation live</div>
+            </div>
+
+            {/* Meta info */}
+            <div style={{ background:'#f8fafc', borderRadius:10, padding:'12px 14px', marginBottom:22, display:'flex', flexDirection:'column', gap:8 }}>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'#64748b' }}>
+                <span style={{ fontWeight:600 }}>Date</span>
+                <span>{new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</span>
+              </div>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:12, color:'#64748b' }}>
+                <span style={{ fontWeight:600 }}>Status</span>
+                <span style={{ color:'#f59e0b', fontWeight:700 }}>Under Review</span>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
+              <Link href={`/track?id=${trackingId}`} style={{ display:'block', padding:'13px', borderRadius:12, background:'linear-gradient(135deg,#0F3D1F,#1B5E38)', color:'#fff', fontWeight:700, fontSize:14, textDecoration:'none', textAlign:'center', boxShadow:'0 4px 16px rgba(10,46,30,0.25)' }}>
+                Track My Donation →
+              </Link>
+              <button onClick={() => {
+                if (typeof navigator !== 'undefined' && navigator.share) {
+                  navigator.share({ title:'Rajyash Donation', text:`My food donation ${trackingId} is under review!`, url: trackUrl }).catch(()=>{});
+                } else {
+                  navigator.clipboard.writeText(trackUrl).catch(()=>{});
+                  alert('Link copied!');
+                }
+              }} style={{ padding:'11px', borderRadius:12, border:'1.5px solid #e0ebe5', background:'#fff', color:'#0F3D1F', fontSize:13, fontWeight:600, cursor:'pointer' }}>
+                📤 Share
+              </button>
+              <div style={{ display:'flex', gap:8 }}>
+                <Link href="/" style={{ flex:1, padding:'11px', borderRadius:12, border:'1.5px solid #e0ebe5', background:'transparent', color:'#64748b', fontSize:13, fontWeight:500, textDecoration:'none', textAlign:'center', display:'inline-block' }}>
+                  ← Home
+                </Link>
+                <button onClick={resetForm} style={{ flex:1, padding:'11px', borderRadius:12, border:'1.5px solid #e0ebe5', background:'transparent', color:'#64748b', fontSize:13, fontWeight:500, cursor:'pointer' }}>
+                  Submit Another
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ background:'#f8fafc', borderTop:'1px solid #f0ebe5', padding:'12px 32px', textAlign:'center' }}>
+            <div style={{ fontSize:11, color:'#94a3b8' }}>Rajyash Foundation · Food Rescue Platform</div>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: '#0F3D1F', padding: '80px 24px 60px' }}>
@@ -223,9 +304,22 @@ export default function GivePage() {
                 <input required type="tel" value={form.donor_phone} onChange={e => set('donor_phone', e.target.value)}
                   placeholder="+91 XXXXXXXXXX" style={inputStyle}
                   onFocus={e => { e.target.style.borderColor='#0F3D1F'; e.target.style.boxShadow='0 0 0 3px rgba(10,46,30,0.08)'; }}
-                  onBlur={e => { e.target.style.borderColor='#e0ebe5'; e.target.style.boxShadow='none'; }} />
+                  onBlur={e => { e.target.style.borderColor='#e0ebe5'; e.target.style.boxShadow='none'; lookupDonor(e.target.value); }} />
               </div>
             </div>
+            {/* N — returning donor quick-fill banner */}
+            {donorSuggestion && (
+              <div style={{ background:'#f0fdf4', border:'1.5px solid #86efac', borderRadius:12, padding:'12px 16px', marginBottom:14, display:'flex', alignItems:'center', gap:12 }}>
+                <span style={{ fontSize:18 }}>👋</span>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontSize:12, fontWeight:700, color:'#166534', marginBottom:1 }}>Welcome back, {donorSuggestion.name}!</div>
+                  <div style={{ fontSize:11, color:'#6B8A7A' }}>Tap to auto-fill your name and address.</div>
+                </div>
+                <button type="button" onClick={applyDonorSuggestion} style={{ padding:'7px 14px', borderRadius:8, background:'#22c55e', border:'none', color:'#fff', fontSize:12, fontWeight:700, cursor:'pointer' }}>Fill In</button>
+                <button type="button" onClick={()=>setDonorSuggestion(null)} style={{ background:'none', border:'none', color:'#86efac', cursor:'pointer', fontSize:16, padding:'0 4px' }}>✕</button>
+              </div>
+            )}
+
             <div>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#1B5E38', marginBottom: 6 }}>Your Address *</label>
               <input required value={form.donor_address} onChange={e => set('donor_address', e.target.value)}

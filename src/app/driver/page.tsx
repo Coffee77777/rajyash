@@ -702,7 +702,7 @@ export default function DriverPage() {
                         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
                           <div>
                             <div style={{ fontSize:17, fontWeight:800, color:'#0f172a', letterSpacing:'-0.3px' }}>{claim.food_type}</div>
-                            {claim.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{claim.approx_kg} people</div> : null}
+                            {claim.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{claim.approx_kg} {t(lang, 'driver.serves')}</div> : null}
                           </div>
                           <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5 }}>
                             {isOverdue && (
@@ -722,7 +722,7 @@ export default function DriverPage() {
                         <div style={{ background:'#f8fafc', borderRadius:12, padding:'12px 14px', marginBottom:14, display:'flex', flexDirection:'column', gap:8 }}>
                           <DetailRow icon="👤" label={t(lang, 'driver.donor')} value={claim.donor_name} badge={claim.donor_phone} />
                           <DetailRow icon="📍" label={t(lang, 'driver.pickup')} value={claim.pickup_address} />
-                          <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={new Date(claim.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
+                          <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={claim.ready_by ? (() => { try { return new Date(claim.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch { return '—'; } })() : '—'} />
                         </div>
 
                         {/* Claim button */}
@@ -796,7 +796,7 @@ export default function DriverPage() {
                           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
                             <div>
                               <div style={{ fontSize:18, fontWeight:800, color:'#0f172a', letterSpacing:'-0.3px' }}>{trip.food_type}</div>
-                              {trip.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{trip.approx_kg} people</div> : null}
+                              {trip.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{trip.approx_kg} {t(lang, 'driver.serves')}</div> : null}
                             </div>
                             <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6 }}>
                               <div style={{ fontSize:12, fontWeight:700, color:'#C4963C', background:'#fef9ec', border:'1px solid #fde68a', borderRadius:20, padding:'3px 10px' }}>
@@ -937,7 +937,7 @@ export default function DriverPage() {
                         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
                           <div>
                             <div style={{ fontSize:16, fontWeight:700, color:'#0f172a' }}>{trip.food_type}</div>
-                            {trip.approx_kg ? <div style={{ fontSize:12, color:'#94a3b8', marginTop:1 }}>~{trip.approx_kg} people</div> : null}
+                            {trip.approx_kg ? <div style={{ fontSize:12, color:'#94a3b8', marginTop:1 }}>~{trip.approx_kg} {t(lang, 'driver.serves')}</div> : null}
                           </div>
                           <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5 }}>
                             <span style={{ fontSize:11, fontWeight:700, color:'#C4963C', background:'#fef9ec', border:'1px solid #fde68a', borderRadius:20, padding:'2px 9px' }}>
@@ -954,7 +954,7 @@ export default function DriverPage() {
                           <DetailRow icon="👤" label={t(lang, 'driver.donor')} value={trip.donor_name} badge={trip.donor_phone} muted />
                           <DetailRow icon="📍" label={t(lang, 'driver.pickup')} value={trip.pickup_address} muted />
                           {trip.donor_address && <DetailRow icon="🏠" label={t(lang, 'driver.address')} value={trip.donor_address} muted />}
-                          <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} muted />
+                          <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={trip.ready_by ? (() => { try { return new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch { return '—'; } })() : '—'} muted />
                         </div>
                       </div>
                     );
