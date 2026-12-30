@@ -134,14 +134,19 @@ export default function AdminPage() {
         fetch(url, { headers: { Authorization:`Bearer ${tok}` } }),
         fetch(`${API}/drivers.php`, { headers: { Authorization:`Bearer ${tok}` } }),
       ]);
-      if (rR.ok) setRequests(await rR.json());
+      if (rR.ok) {
+        const data: Request[] = await rR.json();
+        setRequests(data);
+        // Seed the ref so the first interval tick can detect genuinely NEW arrivals
+        lastCountRef.current = data.filter((r: Request) => r.status === 'requested').length;
+      }
       if (dR.ok) setDrivers(await dR.json());
     } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { if (token) fetchAll(token); }, [token, fetchAll]);
 
-  // Auto-refresh every 2 minutes — fetch full list, show banner if new requests arrived
+  // Auto-refresh every 30 seconds — fetch full list, play sound if new requests arrived
   useEffect(() => {
     if (!token) return;
     const iv = setInterval(async () => {
@@ -152,7 +157,7 @@ export default function AdminPage() {
         const data: Request[] = await res.json();
         setRequests(data);
         const incoming = data.filter((r: Request) => r.status === 'requested').length;
-        if (prevCount > 0 && incoming > prevCount) {
+        if (incoming > prevCount) {
           setNewCount(c => c + (incoming - prevCount));
           playNotificationSound();
         }
@@ -161,7 +166,7 @@ export default function AdminPage() {
         const dRes = await fetch(`${API}/drivers.php`, { headers: { Authorization:`Bearer ${token}` } });
         if (dRes.ok) setDrivers(await dRes.json());
       } catch { /* silent */ }
-    }, 120000);
+    }, 30000);
     return () => clearInterval(iv);
   }, [token]);
 

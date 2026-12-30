@@ -104,6 +104,7 @@ export default function DriverPage() {
   const [pickupPhoto, setPickupPhoto] = useState<File | null>(null);
   const [pickupPreview, setPickupPreview] = useState<string | null>(null);
   const [pickupErr, setPickupErr] = useState('');
+  const lastClaimCountRef = useRef(-1);
   const pickupFileRef = useRef<HTMLInputElement>(null);
 
   // Delivery photo modal
@@ -172,6 +173,12 @@ export default function DriverPage() {
         const data = await res.json();
         setClaims(data);
         setIsCaptain(true);
+        // Sound notification for new pending claims (new requests assigned to this captain)
+        const pendingCount = data.filter((c: {claim_status: string}) => c.claim_status === 'pending').length;
+        if (lastClaimCountRef.current >= 0 && pendingCount > lastClaimCountRef.current) {
+          playNotificationSound();
+        }
+        lastClaimCountRef.current = pendingCount;
       }
     } finally {
       setClaimsLoading(false);
