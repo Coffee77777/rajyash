@@ -131,16 +131,44 @@ if ($method === 'POST') {
     $uploadDir = __DIR__ . '/uploads/';
     if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
 
+    // Save a single file upload; returns 'uploads/filename' or null
     function saveUpload(string $key, string $prefix, string $uploadDir): ?string {
-        if (empty($_FILES[$key]['tmp_name']) || $_FILES[$key]['error'] !== UPLOAD_ERR_OK) return null;
-        $ext = strtolower(pathinfo($_FILES[$key]['name'], PATHINFO_EXTENSION));
+        $f = $_FILES[$key] ?? null;
+        if (!$f) return null;
+        // Normalise: PHP may give single-file or first element of array upload
+        $tmpName = is_array($f['tmp_name']) ? $f['tmp_name'][0] : $f['tmp_name'];
+        $error   = is_array($f['error'])    ? $f['error'][0]    : $f['error'];
+        $name    = is_array($f['name'])     ? $f['name'][0]     : $f['name'];
+        if (empty($tmpName) || $error !== UPLOAD_ERR_OK) return null;
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
         if (!in_array($ext, ['jpg','jpeg','png','webp'])) return null;
         $filename = $prefix . uniqid('', true) . '.' . $ext;
-        return move_uploaded_file($_FILES[$key]['tmp_name'], $uploadDir . $filename) ? 'uploads/' . $filename : null;
+        return move_uploaded_file($tmpName, $uploadDir . $filename) ? 'uploads/' . $filename : null;
     }
 
-    $pickupPhotoPath   = saveUpload('pickup_photo',   'pickup_',   $uploadDir);
-    $deliveryPhotoPath = saveUpload('delivery_photo', 'delivery_', $uploadDir);
+    // Save multiple delivery photos (sent as delivery_photo[]) — returns comma-separated paths
+    function saveDeliveryPhotos(string $prefix, string $uploadDir): ?string {
+        // Frontend appends as 'delivery_photo[]'; PHP normalises to $_FILES['delivery_photo'] with array values
+        $f = $_FILES['delivery_photo'] ?? null;
+        if (!$f) return null;
+        $tmpNames = is_array($f['tmp_name']) ? $f['tmp_name'] : [$f['tmp_name']];
+        $errors   = is_array($f['error'])    ? $f['error']    : [$f['error']];
+        $names    = is_array($f['name'])     ? $f['name']     : [$f['name']];
+        $paths = [];
+        foreach ($tmpNames as $i => $tmpName) {
+            if (empty($tmpName) || $errors[$i] !== UPLOAD_ERR_OK) continue;
+            $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg','jpeg','png','webp'])) continue;
+            $filename = $prefix . uniqid('', true) . '.' . $ext;
+            if (move_uploaded_file($tmpName, $uploadDir . $filename)) {
+                $paths[] = 'uploads/' . $filename;
+            }
+        }
+        return $paths ? implode(',', $paths) : null;
+    }
+
+    $pickupPhotoPath   = saveUpload('pickup_photo', 'pickup_', $uploadDir);
+    $deliveryPhotoPath = saveDeliveryPhotos('delivery_', $uploadDir);
 
     advanceTripStatus($pdo, $me, $id, $status, $pickupPhotoPath, $deliveryPhotoPath);
 }
