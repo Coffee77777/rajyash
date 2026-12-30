@@ -29,11 +29,13 @@ if ($method === 'GET') {
     }
 
     // List all drivers (active and off duty), exclude deleted
+    // LEFT JOIN so drivers created without a drivers-table row still appear
     $stmt = $pdo->prepare("
         SELECT u.id, u.name, u.phone, u.is_active,
-               d.vehicle_number, d.rate_per_km
+               COALESCE(d.vehicle_number, '') AS vehicle_number,
+               COALESCE(d.rate_per_km, 0)    AS rate_per_km
         FROM users u
-        JOIN drivers d ON d.user_id = u.id
+        LEFT JOIN drivers d ON d.user_id = u.id
         WHERE u.role = 'driver'
         ORDER BY u.name
     ");
@@ -86,8 +88,12 @@ if ($method === 'PUT') {
     $params  = [];
 
     if (isset($body['vehicle_number'])) {
-        $pdo->prepare("UPDATE drivers SET vehicle_number = ? WHERE user_id = ?")
-            ->execute([trim($body['vehicle_number']), $id]);
+        // UPSERT — creates the drivers row if it doesn't exist yet
+        $pdo->prepare("
+            INSERT INTO drivers (user_id, vehicle_number)
+            VALUES (?, ?)
+            ON DUPLICATE KEY UPDATE vehicle_number = VALUES(vehicle_number)
+        ")->execute([$id, trim($body['vehicle_number'])]);
     }
 
     if (isset($body['is_active'])) {

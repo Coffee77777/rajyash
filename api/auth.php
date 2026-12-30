@@ -77,6 +77,18 @@ if ($action === 'register') {
     $chk->execute([$phone]);
     $existing = $chk->fetch();
     if ($existing) {
+        // Allow upgrading a requester to driver (happens when donor later becomes a driver)
+        if ($role === 'driver' && $existing['role'] === 'requester') {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $pdo->prepare("UPDATE users SET name=?, role='driver', language=?, password_hash=?, is_active=1 WHERE id=?")
+                ->execute([$name, $lang, $hash, $existing['id']]);
+            $newId = (int)$existing['id'];
+            // Ensure drivers table row exists
+            $pdo->prepare("INSERT IGNORE INTO drivers (user_id, vehicle_number) VALUES (?,'')")
+                ->execute([$newId]);
+            auditLog($pdo, $me['sub'], 'upgrade_requester_to_driver', 'users', $newId, ['phone' => $phone]);
+            jsonOut(['success' => true, 'id' => $newId], 201);
+        }
         if ($existing['role'] === $role) {
             jsonOut(['error' => 'Phone number already registered'], 409);
         } else {
@@ -90,6 +102,11 @@ if ($action === 'register') {
     )->execute([$phone, $name, $role, $lang, $hash]);
 
     $newId = (int)$pdo->lastInsertId();
+    // Auto-create drivers table row for new driver accounts
+    if ($role === 'driver') {
+        $pdo->prepare("INSERT IGNORE INTO drivers (user_id, vehicle_number) VALUES (?,'')")
+            ->execute([$newId]);
+    }
     auditLog($pdo, $me['sub'], 'create_user', 'users', $newId, ['role' => $role, 'phone' => $phone]);
 
     jsonOut(['success' => true, 'id' => $newId], 201);
