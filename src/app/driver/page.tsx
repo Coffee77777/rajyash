@@ -778,7 +778,7 @@ export default function DriverPage() {
                             </div>
                             <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6 }}>
                               <div style={{ fontSize:12, fontWeight:700, color:'#C4963C', background:'#fef9ec', border:'1px solid #fde68a', borderRadius:20, padding:'3px 10px' }}>
-                                RJ-{String(trip.id).padStart(5,'0')}
+                                RJ-{String(trip.request_id).padStart(5,'0')}
                               </div>
                               <div style={{ display:'inline-flex', alignItems:'center', gap:5, background:sc.bg, borderRadius:20, padding:'3px 10px' }}>
                                 <div style={{ width:6, height:6, borderRadius:'50%', background:sc.dot, boxShadow:`0 0 5px ${sc.dot}` }}/>
@@ -919,7 +919,7 @@ export default function DriverPage() {
                           </div>
                           <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5 }}>
                             <span style={{ fontSize:11, fontWeight:700, color:'#C4963C', background:'#fef9ec', border:'1px solid #fde68a', borderRadius:20, padding:'2px 9px' }}>
-                              RJ-{String(trip.id).padStart(5,'0')}
+                              RJ-{String(trip.request_id).padStart(5,'0')}
                             </span>
                             <div style={{ display:'inline-flex', alignItems:'center', gap:4, background:sc.bg, borderRadius:20, padding:'2px 9px' }}>
                               <div style={{ width:5, height:5, borderRadius:'50%', background:sc.dot }}/>
