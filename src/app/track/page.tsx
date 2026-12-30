@@ -208,38 +208,22 @@ function TrackContent() {
                 ))}
               </div>
 
-              {/* Driver info — show when assigned */}
-              {request.driver_name && (
+              {/* Delivery contact — show sub-driver if set, otherwise show assigned driver */}
+              {(request.sub_driver_name || request.sub_driver_phone || request.driver_name) && (
                 <div style={{ marginTop:16, padding:'12px 16px', background:'rgba(255,255,255,0.07)', borderRadius:12, border:'1px solid rgba(255,255,255,0.1)', display:'flex', alignItems:'center', gap:12 }}>
-                  <div style={{ width:38, height:38, borderRadius:'50%', background:'linear-gradient(135deg,#C4963C,#D4A84B)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>🚗</div>
+                  <div style={{ width:38, height:38, borderRadius:'50%', background:'linear-gradient(135deg,#1B5E38,#2D8A56)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>👤</div>
                   <div style={{ flex:1 }}>
-                    <div style={{ fontSize:11, color:'rgba(168,197,181,0.5)', fontWeight:600, letterSpacing:'1px', marginBottom:2 }}>ASSIGNED DRIVER</div>
-                    <div style={{ fontSize:14, fontWeight:700, color:'#fff' }}>{request.driver_name}</div>
+                    <div style={{ fontSize:11, color:'rgba(168,197,181,0.5)', fontWeight:600, letterSpacing:'1px', marginBottom:2 }}>DELIVERY CONTACT</div>
+                    <div style={{ fontSize:14, fontWeight:700, color:'#fff' }}>
+                      {request.sub_driver_name || request.driver_name}
+                    </div>
                     {request.driver_vehicle_number && (
                       <div style={{ fontSize:12, color:'#D4A84B', fontWeight:600, marginTop:2 }}>🚘 {request.driver_vehicle_number}</div>
                     )}
                   </div>
-                  {request.driver_phone && (
-                    <a href={`tel:${request.driver_phone}`} style={{ padding:'6px 14px', borderRadius:8, background:'rgba(196,150,60,0.2)', border:'1px solid rgba(196,150,60,0.35)', color:'#D4A84B', fontSize:12, fontWeight:700, textDecoration:'none', flexShrink:0 }}>
-                      Call Driver
-                    </a>
-                  )}
-                </div>
-              )}
-
-              {/* Sub-driver contact — show when available */}
-              {(request.sub_driver_name || request.sub_driver_phone) && (
-                <div style={{ marginTop:10, padding:'12px 16px', background:'rgba(255,255,255,0.07)', borderRadius:12, border:'1px solid rgba(255,255,255,0.1)', display:'flex', alignItems:'center', gap:12 }}>
-                  <div style={{ width:38, height:38, borderRadius:'50%', background:'linear-gradient(135deg,#1B5E38,#2D8A56)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16, flexShrink:0 }}>👤</div>
-                  <div style={{ flex:1 }}>
-                    <div style={{ fontSize:11, color:'rgba(168,197,181,0.5)', fontWeight:600, letterSpacing:'1px', marginBottom:2 }}>DELIVERY CONTACT</div>
-                    {request.sub_driver_name && (
-                      <div style={{ fontSize:14, fontWeight:700, color:'#fff' }}>{request.sub_driver_name}</div>
-                    )}
-                  </div>
-                  {request.sub_driver_phone && (
-                    <a href={`tel:${request.sub_driver_phone}`} style={{ padding:'6px 14px', borderRadius:8, background:'rgba(27,94,56,0.3)', border:'1px solid rgba(45,138,86,0.4)', color:'#86efac', fontSize:12, fontWeight:700, textDecoration:'none', flexShrink:0 }}>
-                      📞 {request.sub_driver_phone}
+                  {(request.sub_driver_phone || request.driver_phone) && (
+                    <a href={`tel:${request.sub_driver_phone || request.driver_phone}`} style={{ padding:'6px 14px', borderRadius:8, background:'rgba(27,94,56,0.3)', border:'1px solid rgba(45,138,86,0.4)', color:'#86efac', fontSize:12, fontWeight:700, textDecoration:'none', flexShrink:0 }}>
+                      📞 {request.sub_driver_phone || request.driver_phone}
                     </a>
                   )}
                 </div>
