@@ -105,6 +105,8 @@ export default function AdminPage() {
   const [notes, setNotes]           = useState<{id:number;note:string;created_at:string;admin_name:string}[]>([]);
   const [noteText, setNoteText]     = useState('');
   const [savingNote, setSavingNote] = useState(false);
+  const [editVehicleId, setEditVehicleId] = useState<number|null>(null);
+  const [editVehicleVal, setEditVehicleVal] = useState('');
   const [driverModal, setDriverModal]   = useState(false);
   const [driverForm, setDriverForm]     = useState({ name:'', phone:'', password:'', vehicle_number:'' });
   const [driverSaving, setDriverSaving] = useState(false);
@@ -670,18 +672,39 @@ export default function AdminPage() {
                           {drv.vehicle_number ? <span style={{ color:'#94a3b8' }}> · {drv.vehicle_number}</span> : <span style={{ color:'#cbd5e1' }}> · no vehicle#</span>}
                         </div>
                       </div>
-                      <button
-                        onClick={() => {
-                          const newVehicle = window.prompt('Update vehicle number:', drv.vehicle_number || '');
-                          if (newVehicle === null) return;
-                          fetch(`${API}/drivers.php?id=${drv.id}`, {
-                            method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
-                            body: JSON.stringify({ vehicle_number: newVehicle }),
-                          }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
-                        }}
-                        style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500, flexShrink:0 }}>
-                        Edit
-                      </button>
+                      {editVehicleId === drv.id ? (
+                        <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+                          <input
+                            autoFocus
+                            value={editVehicleVal}
+                            onChange={e => setEditVehicleVal(e.target.value)}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') {
+                                fetch(`${API}/drivers.php?id=${drv.id}`, {
+                                  method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+                                  body: JSON.stringify({ vehicle_number: editVehicleVal }),
+                                }).then(r => { if(!r.ok) alert('Save failed'); setEditVehicleId(null); fetchAll(token!); });
+                              }
+                              if (e.key === 'Escape') setEditVehicleId(null);
+                            }}
+                            placeholder="e.g. GJ-01-AB-1234"
+                            style={{ padding:'5px 10px', borderRadius:8, border:'1.5px solid #0F3D1F', fontSize:12, width:140, outline:'none', fontFamily:'inherit' }}
+                          />
+                          <button onClick={() => {
+                            fetch(`${API}/drivers.php?id=${drv.id}`, {
+                              method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+                              body: JSON.stringify({ vehicle_number: editVehicleVal }),
+                            }).then(r => { if(!r.ok) alert('Save failed'); setEditVehicleId(null); fetchAll(token!); });
+                          }} style={{ padding:'5px 10px', borderRadius:8, border:'none', background:'#0F3D1F', color:'#fff', fontSize:12, cursor:'pointer', fontWeight:600 }}>Save</button>
+                          <button onClick={() => setEditVehicleId(null)} style={{ padding:'5px 8px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#94a3b8', fontSize:12, cursor:'pointer' }}>✕</button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => { setEditVehicleId(drv.id); setEditVehicleVal(drv.vehicle_number || ''); }}
+                          style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500, flexShrink:0 }}>
+                          Edit
+                        </button>
+                      )}
                       <button
                         onClick={() => {
                           const isCurrentlyActive = drv.is_active !== 0;

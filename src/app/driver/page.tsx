@@ -23,6 +23,7 @@ const API = 'https://slipms.com/rajyash-api';
 
 type Trip = {
   id: number;
+  request_id: number;
   status: string;
   created_at: string;
   food_type: string;
