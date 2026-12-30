@@ -80,6 +80,7 @@ export default function AdminPage() {
   const [adminName, setAdminName]   = useState('');
   const [phone, setPhone]           = useState('');
   const [password, setPassword]     = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
   const [loginErr, setLoginErr]     = useState('');
   const [logging, setLogging]       = useState(false);
   const [requests, setRequests]     = useState<Request[]>([]);
@@ -112,6 +113,7 @@ export default function AdminPage() {
   const [driverSaving, setDriverSaving] = useState(false);
   const [driverErr, setDriverErr]       = useState('');
   const [driverCreated, setDriverCreated] = useState<{name:string;phone:string;password:string}|null>(null);
+  const [showDriverPassword, setShowDriverPassword] = useState(false);
   const [currentPage, setCurrentPage]     = useState(1);
   const [assignErr, setAssignErr]         = useState('');
   const [statusErr, setStatusErr]         = useState('');
@@ -368,13 +370,19 @@ export default function AdminPage() {
             </div>
             <div style={{ marginBottom:28 }}>
               <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#4A6A4A', letterSpacing:'1.5px', textTransform:'uppercase', marginBottom:8 }}>Password</label>
-              <input
-                type="password" required value={password} onChange={e=>setPassword(e.target.value)}
-                placeholder="Enter your password"
-                style={{ width:'100%', padding:'13px 16px', border:'1.5px solid #DDE8D8', borderRadius:8, fontSize:14, fontFamily:'inherit', color:'#0F3D1F', background:'#fff', outline:'none', boxSizing:'border-box', transition:'border-color 0.2s, box-shadow 0.2s' }}
-                onFocus={e=>{e.target.style.borderColor='#1B5E38';e.target.style.boxShadow='0 0 0 3px rgba(27,94,56,0.1)';}}
-                onBlur={e=>{e.target.style.borderColor='#DDE8D8';e.target.style.boxShadow='none';}}
-              />
+              <div style={{ position:'relative' }}>
+                <input
+                  type={showAdminPassword ? 'text' : 'password'} required value={password} onChange={e=>setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  style={{ width:'100%', padding:'13px 48px 13px 16px', border:'1.5px solid #DDE8D8', borderRadius:8, fontSize:14, fontFamily:'inherit', color:'#0F3D1F', background:'#fff', outline:'none', boxSizing:'border-box', transition:'border-color 0.2s, box-shadow 0.2s' }}
+                  onFocus={e=>{e.target.style.borderColor='#1B5E38';e.target.style.boxShadow='0 0 0 3px rgba(27,94,56,0.1)';}}
+                  onBlur={e=>{e.target.style.borderColor='#DDE8D8';e.target.style.boxShadow='none';}}
+                />
+                <button type="button" onClick={() => setShowAdminPassword(p => !p)}
+                  style={{ position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'#6B7280', fontSize:18, padding:4, lineHeight:1 }}>
+                  {showAdminPassword ? '🙈' : '👁️'}
+                </button>
+              </div>
             </div>
 
             {loginErr && (
@@ -1514,7 +1522,6 @@ export default function AdminPage() {
               {[
                 { key:'name', label:'Full Name', placeholder:'e.g. Ramesh Patel', type:'text' },
                 { key:'phone', label:'Phone Number', placeholder:'e.g. 9876543210', type:'tel' },
-                { key:'password', label:'Password', placeholder:'Min. 6 characters', type:'password' },
                 { key:'vehicle_number', label:'Vehicle Number', placeholder:'e.g. GJ-01-AB-1234', type:'text' },
               ].map(f => (
                 <div key={f.key}>
@@ -1529,6 +1536,23 @@ export default function AdminPage() {
                   />
                 </div>
               ))}
+              <div>
+                <label style={{ display:'block', fontSize:11, fontWeight:700, color:'#64748b', textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>Password</label>
+                <div style={{ position:'relative' }}>
+                  <input
+                    type={showDriverPassword ? 'text' : 'password'} placeholder="Min. 6 characters"
+                    value={driverForm.password}
+                    onChange={e => setDriverForm(p => ({...p, password: e.target.value}))}
+                    style={{ ...inp, paddingRight: 44 }}
+                    onFocus={e=>{e.target.style.borderColor='#1B5E38';e.target.style.boxShadow='0 0 0 3px rgba(27,94,56,0.1)';}}
+                    onBlur={e=>{e.target.style.borderColor='#e2e8f0';e.target.style.boxShadow='none';}}
+                  />
+                  <button type="button" onClick={() => setShowDriverPassword(p => !p)}
+                    style={{ position:'absolute', right:12, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'#6B7280', fontSize:16, padding:4, lineHeight:1 }}>
+                    {showDriverPassword ? '🙈' : '👁️'}
+                  </button>
+                </div>
+              </div>
             </div>
             {driverErr && (
               <div style={{ background:'#fef2f2', border:'1px solid #fecaca', borderRadius:8, padding:'10px 14px', color:'#dc2626', fontSize:13, marginTop:14 }}>

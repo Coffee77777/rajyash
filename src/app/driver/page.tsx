@@ -79,6 +79,7 @@ export default function DriverPage() {
   const [token, setToken] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loginErr, setLoginErr] = useState('');
   const [logging, setLogging] = useState(false);
   const [driverName, setDriverName] = useState('');
@@ -510,19 +511,29 @@ export default function DriverPage() {
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B5E38', letterSpacing: '0.5px', marginBottom: 7, textTransform: 'uppercase' }}>
                   Password
                 </label>
-                <input
-                  type="password" required value={password} onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  style={{
-                    width: '100%', padding: '13px 16px', boxSizing: 'border-box',
-                    border: '1.5px solid #DDE8D8', borderRadius: 12,
-                    fontSize: 15, fontFamily: 'inherit', color: '#0F3D1F',
-                    background: '#fff', outline: 'none',
-                    transition: 'border-color 0.2s, box-shadow 0.2s',
-                  }}
-                  onFocus={e => { e.target.style.borderColor = '#1B5E38'; e.target.style.boxShadow = '0 0 0 3px rgba(27,94,56,0.1)'; }}
-                  onBlur={e => { e.target.style.borderColor = '#DDE8D8'; e.target.style.boxShadow = 'none'; }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    style={{
+                      width: '100%', padding: '13px 48px 13px 16px', boxSizing: 'border-box',
+                      border: '1.5px solid #DDE8D8', borderRadius: 12,
+                      fontSize: 15, fontFamily: 'inherit', color: '#0F3D1F',
+                      background: '#fff', outline: 'none',
+                      transition: 'border-color 0.2s, box-shadow 0.2s',
+                    }}
+                    onFocus={e => { e.target.style.borderColor = '#1B5E38'; e.target.style.boxShadow = '0 0 0 3px rgba(27,94,56,0.1)'; }}
+                    onBlur={e => { e.target.style.borderColor = '#DDE8D8'; e.target.style.boxShadow = 'none'; }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(p => !p)}
+                    style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: '#6B7280', fontSize: 18, lineHeight: 1 }}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? '🙈' : '👁️'}
+                  </button>
+                </div>
               </div>
 
               {loginErr && (
