@@ -901,7 +901,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
             const tm = analytics.this_month as Record<string,number> ?? {};
             const at = analytics.all_time as Record<string,number> ?? {};
             const dow = analytics.by_dow as {day:string;count:number}[] ?? [];
-            const donors = analytics.top_donors as {name:string;trips:number;total_kg:number}[] ?? [];
+            const donors = analytics.top_donors as {name:string;trips:number;total_served:number}[] ?? [];
             const monthly = analytics.monthly_trend as {month:string;total:number;delivered:number}[] ?? [];
             const breakdown = analytics.status_breakdown as Record<string,number> ?? {};
             const maxDow = Math.max(...dow.map(d=>d.count), 1);
@@ -981,7 +981,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                           <div style={{ width:26, height:26, borderRadius:8, background: i===0?'#fef9ec':i===1?'#f1f5f9':'#f8fafc', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:800, color: i===0?'#C4963C':i===1?'#94a3b8':'#cbd5e1', flexShrink:0 }}>{i+1}</div>
                           <div style={{ flex:1, minWidth:0 }}>
                             <div style={{ fontSize:13, fontWeight:600, color:'#0f172a', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{d.name}</div>
-                            <div style={{ fontSize:11, color:'#94a3b8' }}>{d.trips} trips · ~{Math.round(d.total_kg)} people served</div>
+                            <div style={{ fontSize:11, color:'#94a3b8' }}>{d.trips} trip{d.trips !== 1 ? 's' : ''} · ~{Math.round(d.total_served)} people served</div>
                           </div>
                           <div style={{ fontSize:14, fontWeight:800, color:'#1B5E38' }}>{d.trips}</div>
                         </div>
