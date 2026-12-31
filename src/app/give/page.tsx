@@ -72,7 +72,7 @@ export default function GivePage() {
         const { latitude: lat, longitude: lng } = pos.coords;
         setPinLat(lat);
         setPinLng(lng);
-        // Reverse geocode via Nominatim for a human-readable label
+        // Reverse geocode via Nominatim — only fill address if field is empty
         try {
           const r = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`,
@@ -88,10 +88,11 @@ export default function GivePage() {
             a.state,
           ].filter(Boolean);
           const addr = parts.join(', ') || d.display_name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-          setForm(f => ({ ...f, pickup_address: addr }));
+          // Only auto-fill if the pickup address field is empty — never overwrite what the donor typed
+          setForm(f => ({ ...f, pickup_address: f.pickup_address.trim() ? f.pickup_address : addr }));
           setGpsConfirmed(true);
         } catch {
-          setForm(f => ({ ...f, pickup_address: `${lat.toFixed(5)}, ${lng.toFixed(5)}` }));
+          setForm(f => ({ ...f, pickup_address: f.pickup_address.trim() ? f.pickup_address : `${lat.toFixed(5)}, ${lng.toFixed(5)}` }));
           setGpsConfirmed(true);
         }
         setGpsLoading(false);
@@ -404,9 +405,14 @@ export default function GivePage() {
                   background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10,
                   padding: '9px 14px', marginBottom: 10, gap: 8, flexWrap: 'wrap',
                 }}>
-                  <span style={{ color: '#166534', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
-                    ✅ GPS location set
-                  </span>
+                  <div>
+                    <span style={{ color: '#166534', fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+                      ✅ GPS coordinates saved
+                    </span>
+                    <div style={{ color: '#6B8A7A', fontSize: 11, marginTop: 2 }}>
+                      Address shown is approximate — add floor, building, or landmark below if needed
+                    </div>
+                  </div>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                     <a
                       href={`https://www.google.com/maps?q=${pinLat},${pinLng}`}
