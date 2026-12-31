@@ -606,36 +606,41 @@ export default function DriverPage() {
         @media (max-width: 480px) {
           .trip-card-actions { flex-wrap: wrap !important; }
           .trip-card-actions a, .trip-card-actions button { min-width: 0 !important; flex: 1 1 auto !important; }
+          .drv-name-block { display: none !important; }
+          .drv-header-btn span { display: none !important; }
+          .drv-header-btn { padding: 7px 10px !important; }
         }
       `}</style>
 
       {/* ── HEADER ── */}
       <div style={{
         background:'#fff', borderBottom:'1px solid #e2e8f0',
-        padding:'0 16px', height:64,
+        padding:'0 12px', height:56,
         display:'flex', alignItems:'center', justifyContent:'space-between',
         position:'sticky', top:0, zIndex:100,
         boxShadow:'0 1px 3px rgba(0,0,0,0.06)',
-        width:'100%', boxSizing:'border-box',
+        width:'100%', boxSizing:'border-box', overflow:'hidden',
       }}>
-        <div style={{ display:'flex', alignItems:'center', gap:10, minWidth:0 }}>
-          <Image src="/rajyash-logo.png" alt="Rajyash Foundation" width={90} height={32} style={{ objectFit:'contain', flexShrink:0 }} priority />
-          <div style={{ width:1, height:24, background:'#e2e8f0', flexShrink:0 }}/>
-          <div style={{ minWidth:0 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0, flex:1 }}>
+          <Image src="/rajyash-logo.png" alt="Rajyash Foundation" width={80} height={28} style={{ objectFit:'contain', flexShrink:0 }} priority />
+          <div style={{ width:1, height:20, background:'#e2e8f0', flexShrink:0 }}/>
+          <div className="drv-name-block" style={{ minWidth:0, overflow:'hidden' }}>
             <div style={{ fontWeight:700, color:'#0f172a', fontSize:13, lineHeight:1.1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{driverName || 'Driver'}</div>
             <div style={{ fontSize:10, color:'#94a3b8' }}>{t(lang, 'driver.portal')}</div>
           </div>
         </div>
-        <div style={{ display:'flex', gap:6, alignItems:'center', flexShrink:0 }}>
+        <div style={{ display:'flex', gap:4, alignItems:'center', flexShrink:0 }}>
           <LanguageSelector />
-          <button onClick={()=>fetchTrips(token!)} style={{
-            padding:'7px 12px', borderRadius:8, border:'1.5px solid #e2e8f0',
+          <button className="drv-header-btn" onClick={()=>{ fetchTrips(token!); fetchClaims(token!); }} style={{
+            padding:'7px 10px', borderRadius:8, border:'1.5px solid #e2e8f0',
             background:'#fff', color:'#64748b', cursor:'pointer', fontSize:13, fontWeight:500,
+            display:'flex', alignItems:'center', gap:4,
           }}>↻</button>
-          <button onClick={logout} style={{
-            padding:'7px 12px', borderRadius:8, border:'1.5px solid #e2e8f0',
-            background:'#fff', color:'#64748b', cursor:'pointer', fontSize:12, fontWeight:500,
-          }}>Out</button>
+          <button className="drv-header-btn" onClick={logout} style={{
+            padding:'7px 10px', borderRadius:8, border:'1.5px solid #fecaca',
+            background:'#fef2f2', color:'#dc2626', cursor:'pointer', fontSize:12, fontWeight:600,
+            display:'flex', alignItems:'center', gap:4,
+          }}>⤴ <span>Out</span></button>
         </div>
       </div>
 
@@ -695,7 +700,7 @@ export default function DriverPage() {
                       background:'#fff', borderRadius:20,
                       boxShadow:'0 2px 12px rgba(0,0,0,0.07)',
                       border:'2px solid #bbf7d0',
-                      overflow:'hidden',
+                      overflow:'hidden', width:'100%', boxSizing:'border-box',
                     }}>
                       <div style={{ height:4, background:'linear-gradient(90deg,#22c55e,#16a34a,#15803d)' }}/>
                       <div style={{ padding:'18px 20px 20px' }}>
@@ -703,7 +708,7 @@ export default function DriverPage() {
                         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
                           <div>
                             <div style={{ fontSize:17, fontWeight:800, color:'#0f172a', letterSpacing:'-0.3px' }}>{claim.food_type}</div>
-                            {claim.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{claim.approx_kg} {t(lang, 'driver.serves')}</div> : null}
+                            {claim.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{Math.round(Number(claim.approx_kg))} {t(lang, 'driver.serves')}</div> : null}
                           </div>
                           <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5 }}>
                             {isOverdue && (
@@ -787,19 +792,19 @@ export default function DriverPage() {
                         background:'#fff', borderRadius:20,
                         boxShadow:'0 2px 12px rgba(0,0,0,0.07)',
                         border:'1px solid #f1f5f9',
-                        overflow:'hidden',
+                        overflow:'hidden', width:'100%', boxSizing:'border-box',
                       }}>
                         {/* Green accent top bar */}
                         <div style={{ height:4, background:'linear-gradient(90deg,#0F3D1F,#1B5E38,#C4963C)' }}/>
 
-                        <div style={{ padding:'20px 22px 22px' }}>
+                        <div style={{ padding:'18px 16px 20px' }}>
                           {/* Header row */}
-                          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
-                            <div>
-                              <div style={{ fontSize:18, fontWeight:800, color:'#0f172a', letterSpacing:'-0.3px' }}>{trip.food_type}</div>
-                              {trip.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{trip.approx_kg} {t(lang, 'driver.serves')}</div> : null}
+                          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16, gap:8 }}>
+                            <div style={{ minWidth:0, flex:1 }}>
+                              <div style={{ fontSize:17, fontWeight:800, color:'#0f172a', letterSpacing:'-0.3px', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{trip.food_type}</div>
+                              {trip.approx_kg ? <div style={{ fontSize:13, color:'#64748b', marginTop:2 }}>~{Math.round(Number(trip.approx_kg))} {t(lang, 'driver.serves')}</div> : null}
                             </div>
-                            <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6 }}>
+                            <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, flexShrink:0 }}>
                               <div style={{ fontSize:12, fontWeight:700, color:'#C4963C', background:'#fef9ec', border:'1px solid #fde68a', borderRadius:20, padding:'3px 10px' }}>
                                 RJ-{String(trip.request_id).padStart(5,'0')}
                               </div>
@@ -931,16 +936,17 @@ export default function DriverPage() {
                       <div key={trip.id} style={{
                         background:'#fff', borderRadius:16,
                         border:'1px solid #f1f5f9', borderLeft:'4px solid #22c55e',
-                        padding:'18px 20px',
+                        padding:'18px 16px',
                         boxShadow:'0 1px 4px rgba(0,0,0,0.04)',
+                        overflow:'hidden', width:'100%', boxSizing:'border-box',
                       }}>
                         {/* Top */}
-                        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12 }}>
-                          <div>
-                            <div style={{ fontSize:16, fontWeight:700, color:'#0f172a' }}>{trip.food_type}</div>
-                            {trip.approx_kg ? <div style={{ fontSize:12, color:'#94a3b8', marginTop:1 }}>~{trip.approx_kg} {t(lang, 'driver.serves')}</div> : null}
+                        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:12, gap:8 }}>
+                          <div style={{ minWidth:0, flex:1 }}>
+                            <div style={{ fontSize:16, fontWeight:700, color:'#0f172a', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{trip.food_type}</div>
+                            {trip.approx_kg ? <div style={{ fontSize:12, color:'#94a3b8', marginTop:1 }}>~{Math.round(Number(trip.approx_kg))} {t(lang, 'driver.serves')}</div> : null}
                           </div>
-                          <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5 }}>
+                          <div style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:5, flexShrink:0 }}>
                             <span style={{ fontSize:11, fontWeight:700, color:'#C4963C', background:'#fef9ec', border:'1px solid #fde68a', borderRadius:20, padding:'2px 9px' }}>
                               RJ-{String(trip.request_id).padStart(5,'0')}
                             </span>
