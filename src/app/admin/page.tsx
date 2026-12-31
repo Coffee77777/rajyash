@@ -100,7 +100,7 @@ export default function AdminPage() {
   const [search, setSearch]         = useState('');
   const [dateFrom, setDateFrom]     = useState('');
   const [dateTo, setDateTo]         = useState('');
-  const [activeTab, setActiveTab]   = useState<'requests'|'drivers'|'analytics'|'deliveries'>('requests');
+  const [activeTab, setActiveTab]   = useState<'requests'|'drivers'|'analytics'>('requests');
   const [analytics, setAnalytics]   = useState<Record<string,unknown>|null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [newCount, setNewCount]     = useState(0);
@@ -514,10 +514,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
 
   // Client-side filter: status + date range + search
   const q = search.toLowerCase();
-  const DONE = ['delivered','closed'];
   const filtered = requests.filter(r => {
-    // In deliveries tab, show only completed
-    if (activeTab === 'deliveries' && !DONE.includes(r.status)) return false;
     // Status filter pill
     if (filterStatus && r.status !== filterStatus) return false;
     // Date range
@@ -612,14 +609,14 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
         <div style={{ marginBottom:24, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
           <div>
             <h1 style={{ fontSize:24, fontWeight:800, color:'#0f172a', letterSpacing:'-0.5px', marginBottom:4 }}>
-              {activeTab === 'requests' ? 'Requests Dashboard' : activeTab === 'deliveries' ? 'All Deliveries' : activeTab === 'drivers' ? 'Driver Deliveries' : 'Analytics'}
+              {activeTab === 'requests' ? 'Requests Dashboard' : activeTab === 'drivers' ? 'Driver Deliveries' : 'Analytics'}
             </h1>
             <p style={{ fontSize:14, color:'#64748b' }}>
-              {activeTab === 'requests' ? 'All food pickup requests' : activeTab === 'deliveries' ? 'Completed and closed deliveries' : activeTab === 'drivers' ? 'Per-driver delivery history and stats' : 'Impact metrics and operational data'}
+              {activeTab === 'requests' ? 'All food pickup requests' : activeTab === 'drivers' ? 'Per-driver delivery history and stats' : 'Impact metrics and operational data'}
             </p>
           </div>
           <div style={{ display:'flex', gap:6 }}>
-            {(['requests','deliveries','drivers','analytics'] as const).map(tab => (
+            {(['requests','drivers','analytics'] as const).map(tab => (
               <button key={tab} onClick={()=>setActiveTab(tab)} className="rj-tab-label" style={{
                 padding:'8px 20px', borderRadius:10, border:'1.5px solid',
                 borderColor: activeTab===tab ? '#1B5E38' : '#e2e8f0',
@@ -628,7 +625,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                 fontSize:13, cursor:'pointer', fontWeight: activeTab===tab ? 700 : 500,
                 transition:'all 0.15s',
               }}>
-                {tab === 'requests' ? '📋 Requests' : tab === 'deliveries' ? '📦 All Deliveries' : tab === 'drivers' ? '🚗 Drivers' : '📊 Analytics'}
+                {tab === 'requests' ? '📋 Requests' : tab === 'drivers' ? '🚗 Drivers' : '📊 Analytics'}
               </button>
             ))}
           </div>
@@ -651,12 +648,9 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
         <div className="rj-stats-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:16, marginBottom:28 }}>
           {stats.map(s => (
             <div key={s.label} onClick={()=>{
-            if (s.filterKey === 'delivered' || s.filterKey === 'closed') {
-              setFilter(s.filterKey); setActiveTab('deliveries');
-            } else if (s.filterKey === 'active') {
-              setFilter(''); setActiveTab('requests');
-            } else if (s.filterKey) {
-              setFilter(s.filterKey); setActiveTab('requests');
+            if (s.filterKey) {
+              setFilter(s.filterKey === 'active' ? '' : s.filterKey);
+              setActiveTab('requests');
             }
           }} style={{
               background:'#fff', borderRadius:16, padding:'20px 22px',
@@ -680,7 +674,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
         </div>
 
         {/* ── SEARCH + FILTERS ── */}
-        {(activeTab === 'requests' || activeTab === 'deliveries') && (
+        {(activeTab === 'requests') && (
           <>
             <div style={{ background:'#fff', borderRadius:14, padding:'12px 16px', marginBottom:12, boxShadow:'0 1px 4px rgba(0,0,0,0.05)', border:'1px solid #f1f5f9', display:'flex', alignItems:'center', gap:10 }}>
               <span style={{ fontSize:16 }}>🔍</span>
@@ -1023,7 +1017,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
         )}
 
         {/* ── REQUEST CARDS ── */}
-        {(activeTab === 'requests' || activeTab === 'deliveries') && (loading ? (
+        {(activeTab === 'requests') && (loading ? (
           <div style={{ textAlign:'center', padding:80, color:'#94a3b8' }}>
             <div style={{ fontSize:32, marginBottom:12 }}>⏳</div>
             <div style={{ fontSize:14 }}>Loading requests…</div>
@@ -1181,7 +1175,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
         ))}
 
         {/* ── PAGINATION ── */}
-        {(activeTab === 'requests' || activeTab === 'deliveries') && filtered.length > PER_PAGE && (
+        {(activeTab === 'requests') && filtered.length > PER_PAGE && (
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginTop:20, padding:'14px 20px', background:'#fff', borderRadius:14, border:'1px solid #f1f5f9', boxShadow:'0 1px 4px rgba(0,0,0,0.04)' }}>
             {/* Count label */}
             <div style={{ fontSize:13, color:'#64748b', fontWeight:500 }}>
