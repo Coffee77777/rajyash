@@ -52,6 +52,7 @@ const S_LABEL: Record<string, string> = {
   requested:'Requested', under_review:'Under Review', assigned:'Assigned',
   accepted:'Accepted', declined:'Declined', ride_started:'On the Way',
   picked_up:'Picked Up', delivered:'Delivered', closed:'Closed', cancelled:'Cancelled',
+  __active__:'Active Trips',
 };
 const S_COLOR: Record<string, { bg: string; text: string; dot: string }> = {
   requested:    { bg:'#fef9ec', text:'#92400e', dot:'#f59e0b' },
@@ -64,6 +65,7 @@ const S_COLOR: Record<string, { bg: string; text: string; dot: string }> = {
   delivered:    { bg:'#f0fdf4', text:'#166534', dot:'#22c55e' },
   closed:       { bg:'#f9fafb', text:'#374151', dot:'#6b7280' },
   cancelled:    { bg:'#f9fafb', text:'#4b5563', dot:'#9ca3af' },
+  __active__:   { bg:'#fff7ed', text:'#9a3412', dot:'#f97316' },
 };
 const S_LEFT: Record<string, string> = {
   requested:'#f59e0b', under_review:'#3b82f6', assigned:'#8b5cf6',
@@ -503,11 +505,11 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
   );
 
   // ── DASHBOARD ────────────────────────────────────────────────────
-  const filters = ['','requested','under_review','assigned','accepted','ride_started','picked_up','delivered','closed','cancelled'];
+  const filters = ['','requested','__active__','under_review','assigned','accepted','ride_started','picked_up','delivered','closed','cancelled'];
   const stats = [
-    { label:'Total Active',    count:requests.filter(r=>!['delivered','closed','cancelled'].includes(r.status)).length, icon:'📋', color:'#6366f1', light:'#eef2ff', filterKey:'' },
+    { label:'Total Active',    count:requests.filter(r=>!['delivered','closed','cancelled'].includes(r.status)).length, icon:'📋', color:'#6366f1', light:'#eef2ff', filterKey:'__total__' },
     { label:'Pending Review',  count:requests.filter(r=>r.status==='requested').length,  icon:'⏳', color:'#f59e0b', light:'#fefce8', filterKey:'requested' },
-    { label:'Active Trips',    count:requests.filter(r=>['assigned','accepted','ride_started','picked_up'].includes(r.status)).length, icon:'🚗', color:'#f97316', light:'#fff7ed', filterKey:'active' },
+    { label:'Active Trips',    count:requests.filter(r=>['assigned','accepted','ride_started','picked_up'].includes(r.status)).length, icon:'🚗', color:'#f97316', light:'#fff7ed', filterKey:'__active__' },
     { label:'Delivered',       count:requests.filter(r=>r.status==='delivered').length,  icon:'✅', color:'#22c55e', light:'#f0fdf4', filterKey:'delivered' },
     { label:'Closed',          count:requests.filter(r=>r.status==='closed').length,     icon:'🔒', color:'#64748b', light:'#f9fafb', filterKey:'closed' },
   ];
@@ -516,7 +518,11 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
   const q = search.toLowerCase();
   const filtered = requests.filter(r => {
     // Status filter pill
-    if (filterStatus && r.status !== filterStatus) return false;
+    if (filterStatus) {
+      if (filterStatus === '__active__') {
+        if (!['assigned','accepted','ride_started','picked_up'].includes(r.status)) return false;
+      } else if (r.status !== filterStatus) return false;
+    }
     // Date range
     if (dateFrom && new Date(r.created_at) < new Date(dateFrom)) return false;
     if (dateTo && new Date(r.created_at) > new Date(dateTo + 'T23:59:59')) return false;
@@ -648,16 +654,15 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
         <div className="rj-stats-grid" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:16, marginBottom:28 }}>
           {stats.map(s => (
             <div key={s.label} onClick={()=>{
-            if (s.filterKey) {
-              setFilter(s.filterKey === 'active' ? '' : s.filterKey);
               setActiveTab('requests');
-            }
-          }} style={{
+              if (s.filterKey === '__total__') setFilter('');
+              else setFilter(s.filterKey);
+            }} style={{
               background:'#fff', borderRadius:16, padding:'20px 22px',
               boxShadow:'0 1px 4px rgba(0,0,0,0.06)', border:'1px solid #f1f5f9',
               display:'flex', alignItems:'center', gap:16,
               transition:'box-shadow 0.2s, transform 0.2s',
-              cursor: s.filterKey ? 'pointer' : 'default',
+              cursor: 'pointer',
             }}
             onMouseEnter={e=>{e.currentTarget.style.boxShadow='0 4px 16px rgba(0,0,0,0.1)';e.currentTarget.style.transform='translateY(-2px)';}}
             onMouseLeave={e=>{e.currentTarget.style.boxShadow='0 1px 4px rgba(0,0,0,0.06)';e.currentTarget.style.transform='translateY(0)';}}>
@@ -667,7 +672,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
               <div>
                 <div style={{ fontSize:28, fontWeight:800, color:s.color, lineHeight:1, letterSpacing:'-1px' }}>{s.count}</div>
                 <div style={{ fontSize:12, color:'#94a3b8', marginTop:3, fontWeight:500 }}>{s.label}</div>
-                {s.filterKey && <div style={{ fontSize:10, color:s.color, marginTop:2, fontWeight:600 }}>Click to filter →</div>}
+                <div style={{ fontSize:10, color:s.color, marginTop:2, fontWeight:600 }}>Click to filter →</div>
               </div>
             </div>
           ))}
@@ -758,7 +763,17 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                         {drv.name.charAt(0).toUpperCase()}
                       </div>
                       <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ fontWeight:700, color:'#0f172a', fontSize:14, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{drv.name}</div>
+                        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+                          <span style={{ fontWeight:700, color:'#0f172a', fontSize:14 }}>{drv.name}</span>
+                          <span style={{
+                            fontSize:11, fontWeight:700, padding:'2px 8px', borderRadius:20,
+                            background: drv.is_active !== 0 ? '#dcfce7' : '#f1f5f9',
+                            color: drv.is_active !== 0 ? '#166534' : '#94a3b8',
+                            border: `1px solid ${drv.is_active !== 0 ? '#bbf7d0' : '#e2e8f0'}`,
+                          }}>
+                            {drv.is_active !== 0 ? '● Active' : '○ Inactive'}
+                          </span>
+                        </div>
                         <div style={{ fontSize:12, color:'#64748b', marginTop:1, display:'flex', flexWrap:'wrap', gap:'0 6px' }}>
                           <a href={`tel:${drv.phone}`} style={{ color:'#1B5E38', textDecoration:'none' }}>{drv.phone}</a>
                           {drv.vehicle_number ? <span style={{ color:'#94a3b8' }}>· {drv.vehicle_number}</span> : <span style={{ color:'#cbd5e1' }}>· no vehicle#</span>}
@@ -779,8 +794,8 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                           onClick={() => {
                             const isCurrentlyActive = drv.is_active !== 0;
                             const confirmMsg = isCurrentlyActive
-                              ? `Mark ${drv.name} as Off Duty? They will be excluded from assignments.`
-                              : `Mark ${drv.name} as On Duty?`;
+                              ? `Set ${drv.name} to Inactive? They won't appear in assignment list.`
+                              : `Set ${drv.name} to Active? They can now be assigned trips.`;
                             if (!window.confirm(confirmMsg)) return;
                             fetch(`${API}/drivers.php?id=${drv.id}`, {
                               method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
@@ -788,7 +803,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                             }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
                           }}
                           style={{ padding:'6px 12px', borderRadius:8, border:`1.5px solid ${drv.is_active !== 0 ? '#fde68a' : '#bbf7d0'}`, background: drv.is_active !== 0 ? '#fefce8' : '#f0fdf4', color: drv.is_active !== 0 ? '#92400e' : '#166534', fontSize:12, cursor:'pointer', fontWeight:600 }}>
-                          {drv.is_active !== 0 ? 'Off Duty' : 'On Duty'}
+                          {drv.is_active !== 0 ? 'Set Inactive' : 'Set Active'}
                         </button>
                         <button
                           onClick={() => {

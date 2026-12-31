@@ -411,10 +411,10 @@ export default function DriverPage() {
   // ── LOGIN ─────────────────────────────────────────────────────────
   if (!token) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', fontFamily: 'Inter, system-ui, sans-serif', overflowX: 'hidden', maxWidth: '100vw' }}>
 
         {/* ── LEFT BRAND PANEL ── */}
-        <div style={{
+        <div className="driver-login-left" style={{
           flex: '0 0 45%', background: 'linear-gradient(160deg, #0F3D1F 0%, #1B5E38 60%, #0F3D1F 100%)',
           display: 'flex', flexDirection: 'column', padding: '52px 48px',
           position: 'relative', overflow: 'hidden',
@@ -479,7 +479,7 @@ export default function DriverPage() {
         </div>
 
         {/* ── RIGHT FORM PANEL ── */}
-        <div style={{
+        <div className="driver-login-right" style={{
           flex: 1, background: '#FDFBF7', display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '48px 40px', position: 'relative',
         }}>
@@ -581,6 +581,7 @@ export default function DriverPage() {
         <style>{`
           @media (max-width: 640px) {
             .driver-login-left { display: none !important; }
+            .driver-login-right { padding: 32px 20px !important; }
           }
         `}</style>
       </div>
