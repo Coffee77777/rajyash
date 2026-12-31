@@ -759,53 +759,54 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
               ) : (
                 <div style={{ display:'flex', flexDirection:'column' }}>
                   {drivers.map((drv, i) => (
-                    <div key={drv.id} style={{ padding:'14px 20px', display:'flex', alignItems:'center', gap:14, borderTop: i===0?'none':'1px solid #f8fafc' }}>
+                    <div key={drv.id} className="rj-drv-card" style={{ padding:'14px 20px', display:'flex', alignItems:'center', gap:14, borderTop: i===0?'none':'1px solid #f8fafc', flexWrap:'wrap' }}>
                       <div style={{ width:38, height:38, borderRadius:12, background:'linear-gradient(135deg,#0F3D1F,#1B5E38)', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontWeight:800, fontSize:15, flexShrink:0 }}>
                         {drv.name.charAt(0).toUpperCase()}
                       </div>
                       <div style={{ flex:1, minWidth:0 }}>
-                        <div style={{ fontWeight:700, color:'#0f172a', fontSize:14 }}>{drv.name}</div>
-                        <div style={{ fontSize:12, color:'#64748b', marginTop:1 }}>
+                        <div style={{ fontWeight:700, color:'#0f172a', fontSize:14, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{drv.name}</div>
+                        <div style={{ fontSize:12, color:'#64748b', marginTop:1, display:'flex', flexWrap:'wrap', gap:'0 6px' }}>
                           <a href={`tel:${drv.phone}`} style={{ color:'#1B5E38', textDecoration:'none' }}>{drv.phone}</a>
-                          {drv.vehicle_number ? <span style={{ color:'#94a3b8' }}> · {drv.vehicle_number}</span> : <span style={{ color:'#cbd5e1' }}> · no vehicle#</span>}
+                          {drv.vehicle_number ? <span style={{ color:'#94a3b8' }}>· {drv.vehicle_number}</span> : <span style={{ color:'#cbd5e1' }}>· no vehicle#</span>}
                         </div>
                       </div>
-                      <button
-                        onClick={() => {
-                          setEditDriverId(drv.id);
-                          setEditDriverForm({ name: drv.name, phone: drv.phone, vehicle_number: drv.vehicle_number || '', password: '' });
-                          setEditDriverErr('');
-                          setShowEditPassword(false);
-                        }}
-                        style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500, flexShrink:0 }}>
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => {
-                          const isCurrentlyActive = drv.is_active !== 0;
-                          const action = isCurrentlyActive ? 'Off Duty' : 'On Duty';
-                          const confirmMsg = isCurrentlyActive
-                            ? `Mark ${drv.name} as Off Duty? They will be excluded from assignments.`
-                            : `Mark ${drv.name} as On Duty?`;
-                          if (!window.confirm(confirmMsg)) return;
-                          fetch(`${API}/drivers.php?id=${drv.id}`, {
-                            method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
-                            body: JSON.stringify({ is_active: isCurrentlyActive ? false : true }),
-                          }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
-                        }}
-                        style={{ padding:'6px 12px', borderRadius:8, border:`1.5px solid ${drv.is_active !== 0 ? '#fde68a' : '#bbf7d0'}`, background: drv.is_active !== 0 ? '#fefce8' : '#f0fdf4', color: drv.is_active !== 0 ? '#92400e' : '#166534', fontSize:12, cursor:'pointer', fontWeight:600, flexShrink:0 }}>
-                        {drv.is_active !== 0 ? 'Off Duty' : 'On Duty'}
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (!window.confirm(`Delete driver ${drv.name}? This cannot be undone.`)) return;
-                          fetch(`${API}/drivers.php?id=${drv.id}`, {
-                            method:'DELETE', headers:{ Authorization:`Bearer ${token}` },
-                          }).then(() => fetchAll(token!));
-                        }}
-                        style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:12, cursor:'pointer', fontWeight:600, flexShrink:0 }}>
-                        Delete
-                      </button>
+                      <div className="rj-drv-buttons" style={{ display:'flex', gap:8, flexShrink:0 }}>
+                        <button
+                          onClick={() => {
+                            setEditDriverId(drv.id);
+                            setEditDriverForm({ name: drv.name, phone: drv.phone, vehicle_number: drv.vehicle_number || '', password: '' });
+                            setEditDriverErr('');
+                            setShowEditPassword(false);
+                          }}
+                          style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #e2e8f0', background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500 }}>
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => {
+                            const isCurrentlyActive = drv.is_active !== 0;
+                            const confirmMsg = isCurrentlyActive
+                              ? `Mark ${drv.name} as Off Duty? They will be excluded from assignments.`
+                              : `Mark ${drv.name} as On Duty?`;
+                            if (!window.confirm(confirmMsg)) return;
+                            fetch(`${API}/drivers.php?id=${drv.id}`, {
+                              method:'PUT', headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+                              body: JSON.stringify({ is_active: isCurrentlyActive ? false : true }),
+                            }).then(r => { if(!r.ok) alert('Action failed, please try again'); fetchAll(token!); });
+                          }}
+                          style={{ padding:'6px 12px', borderRadius:8, border:`1.5px solid ${drv.is_active !== 0 ? '#fde68a' : '#bbf7d0'}`, background: drv.is_active !== 0 ? '#fefce8' : '#f0fdf4', color: drv.is_active !== 0 ? '#92400e' : '#166534', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                          {drv.is_active !== 0 ? 'Off Duty' : 'On Duty'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (!window.confirm(`Delete driver ${drv.name}? This cannot be undone.`)) return;
+                            fetch(`${API}/drivers.php?id=${drv.id}`, {
+                              method:'DELETE', headers:{ Authorization:`Bearer ${token}` },
+                            }).then(() => fetchAll(token!));
+                          }}
+                          style={{ padding:'6px 12px', borderRadius:8, border:'1.5px solid #fecaca', background:'#fef2f2', color:'#dc2626', fontSize:12, cursor:'pointer', fontWeight:600 }}>
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

@@ -277,3 +277,20 @@ body {
     grid-template-columns: 1fr 1fr !important;
   }
 }
+
+/* ── Driver cards — buttons drop to full-width row on mobile ─── */
+@media (max-width: 600px) {
+  .rj-drv-card {
+    gap: 10px !important;
+  }
+  .rj-drv-card .rj-drv-buttons {
+    width: 100%;
+    flex-shrink: unset !important;
+  }
+  .rj-drv-card .rj-drv-buttons button {
+    flex: 1;
+    font-size: 11px !important;
+    padding: 7px 6px !important;
+    justify-content: center;
+  }
+}
