@@ -237,3 +237,43 @@ body {
   border-color: var(--green-dark);
   box-shadow: 0 0 0 3px rgba(27,94,56,0.1);
 }
+
+/* ── Admin request cards — mobile responsive ─────────────────── */
+@media (max-width: 640px) {
+  .rj-req-card {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  .rj-req-card .rj-req-meta {
+    min-width: unset !important;
+    text-align: left !important;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .rj-req-card .rj-req-meta > div {
+    margin-top: 0 !important;
+  }
+  .rj-req-card .rj-req-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .rj-req-card .rj-req-actions button,
+  .rj-req-card .rj-req-actions a {
+    flex: 1;
+    justify-content: center;
+    min-width: 0 !important;
+    font-size: 11px !important;
+    padding: 8px 10px !important;
+  }
+}
+
+/* ── Stats grid — 2 cols on mobile ───────────────────────────── */
+@media (max-width: 480px) {
+  .rj-stats-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}

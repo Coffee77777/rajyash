@@ -337,7 +337,7 @@ export default function AdminPage() {
   // I — delivery report PDF
   function printReport(req: Request) {
     const trackUrl = `https://rajyash.vercel.app/track?id=RJ-${String(req.id).padStart(5,'0')}`;
-    const logoUrl = `${window.location.origin}/rajyash-logo.png`;
+    const logoUrl = 'https://rajyash.vercel.app/rajyash-logo.png';
     const html = `<!DOCTYPE html><html><head><title>Delivery Report · RJ-${String(req.id).padStart(5,'0')}</title>
 <style>
   *{box-sizing:border-box;}
@@ -1041,7 +1041,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
               const thumbs = req.photo_path ? req.photo_path.split(',').map(p => UPLOADS + p) : [];
               const isOverdue = ['requested','under_review'].includes(req.status) && req.ready_by && new Date(req.ready_by) < new Date();
               return (
-                <div key={req.id} style={{
+                <div key={req.id} className="rj-req-card" style={{
                   background:'#fff', borderRadius:16,
                   border:'1px solid #f1f5f9',
                   borderLeft:`4px solid ${lc}`,
@@ -1107,7 +1107,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                   </div>
 
                   {/* Time + driver */}
-                  <div style={{ minWidth:110, textAlign:'right' }}>
+                  <div className="rj-req-meta" style={{ minWidth:110, textAlign:'right' }}>
                     <div style={{ fontSize:12, color:'#64748b', fontWeight:500 }}>
                       {new Date(req.ready_by).toLocaleDateString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
                     </div>
@@ -1125,7 +1125,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                   </div>
 
                   {/* Actions */}
-                  <div style={{ display:'flex', gap:8 }} onClick={e=>e.stopPropagation()}>
+                  <div className="rj-req-actions" style={{ display:'flex', gap:8 }} onClick={e=>e.stopPropagation()}>
                     <button onClick={e=>{e.stopPropagation();setStatusMod(req);setNewStatus(req.status);}} style={{
                       padding:'7px 14px', borderRadius:8, border:'1.5px solid #e2e8f0',
                       background:'#fff', color:'#64748b', fontSize:12, cursor:'pointer', fontWeight:500,
