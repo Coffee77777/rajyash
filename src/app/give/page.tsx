@@ -263,7 +263,14 @@ export default function GivePage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0F3D1F', padding: '80px 24px 60px' }}>
+    <div className="give-outer" style={{ minHeight: '100vh', background: '#0F3D1F', padding: '80px 24px 60px' }}>
+      <style>{`
+        @media (max-width: 520px) {
+          .give-outer { padding: 36px 16px 48px !important; }
+          .give-form  { padding: 28px 20px !important; border-radius: 18px !important; }
+          .give-name-phone-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
       {/* Back nav */}
       <div style={{ maxWidth: 600, margin: '0 auto 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Link href="/" style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
@@ -287,12 +294,12 @@ export default function GivePage() {
         </div>
 
         {/* Form card */}
-        <form onSubmit={submit} style={{ background: '#fff', borderRadius: 24, padding: '40px 36px', boxShadow: '0 24px 80px rgba(0,0,0,0.3)' }}>
+        <form onSubmit={submit} className="give-form" style={{ background: '#fff', borderRadius: 24, padding: '40px 36px', boxShadow: '0 24px 80px rgba(0,0,0,0.3)' }}>
 
           {/* ── YOUR INFORMATION ── */}
           <div style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '1.5px', color: '#C4963C', marginBottom: 18, textTransform: 'uppercase' }}>Your Information</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
+            <div className="give-name-phone-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#1B5E38', marginBottom: 6 }}>Full Name / Organisation *</label>
                 <input required value={form.donor_name} onChange={e => set('donor_name', e.target.value)}
