@@ -835,7 +835,7 @@ export default function DriverPage() {
                             <DetailRow icon="👤" label={t(lang, 'driver.donor')} value={trip.donor_name} badge={trip.donor_phone} />
                             <DetailRow icon="📍" label={t(lang, 'driver.pickup')} value={trip.pickup_address} />
                             {trip.donor_address && <DetailRow icon="🏠" label={t(lang, 'driver.address')} value={trip.donor_address} />}
-                            <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} />
+                            <DetailRow icon="🕐" label={t(lang, 'driver.readyBy')} value={trip.ready_by ? (() => { try { return new Date(trip.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch { return '—'; } })() : '—'} />
                           </div>
 
                           {/* Captain: sub-driver info display */}

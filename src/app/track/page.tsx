@@ -197,7 +197,7 @@ function TrackContent() {
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px 24px' }}>
                 {[
                   { label:'Food Type', value: request.food_type },
-                  request.approx_kg ? { label:'Serves', value: `~${request.approx_kg} people` } : null,
+                  request.approx_kg ? { label:'Serves', value: `~${Math.round(Number(request.approx_kg))} people` } : null,
                   { label:'Pickup Location', value: request.pickup_address },
                   request.donor_name ? { label:'Donated By', value: request.donor_name } : null,
                   request.ready_by ? { label:'Ready By', value: (() => { try { return new Date(request.ready_by).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch { return '—'; } })() } : null,
@@ -431,7 +431,7 @@ function TrackContent() {
                     <div>
                       <div style={{ fontSize:14, fontWeight:600, color:'#0F3D1F' }}>{r.food_type}</div>
                       <div style={{ fontSize:12, color:'#6B8A7A', marginTop:2 }}>
-                        {r.pickup_address} {r.approx_kg ? `· ${r.approx_kg} people` : ''}
+                        {r.pickup_address} {r.approx_kg ? `· ${Math.round(Number(r.approx_kg))} people` : ''}
                       </div>
                     </div>
                     <div style={{ textAlign:'right' }}>

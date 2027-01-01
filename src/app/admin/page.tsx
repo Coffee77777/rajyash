@@ -881,7 +881,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                         </div>
                         <div style={{ flex:1, minWidth:0 }}>
                           <div style={{ fontSize:13, fontWeight:600, color:'#0f172a' }}>{req.donor_name}</div>
-                          <div style={{ fontSize:12, color:'#94a3b8' }}>{req.food_type}{req.approx_kg ? ` · ${req.approx_kg} ppl` : ''}</div>
+                          <div style={{ fontSize:12, color:'#94a3b8' }}>{req.food_type}{req.approx_kg ? ` · ${Math.round(Number(req.approx_kg))} ppl` : ''}</div>
                         </div>
                         <div style={{ display:'inline-flex', alignItems:'center', gap:4, background:sc.bg, borderRadius:20, padding:'3px 9px', flexShrink:0 }}>
                           <div style={{ width:5, height:5, borderRadius:'50%', background:sc.dot }}/>
@@ -1250,7 +1250,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
                 <h2 style={{ fontSize:18, fontWeight:800, color:'#0f172a', margin:0, letterSpacing:'-0.3px' }}>Assign a Driver</h2>
                 <p style={{ color:'#64748b', fontSize:13, margin:'4px 0 0' }}>
                   RJ-{String(assignModal.id).padStart(5,'0')} · {assignModal.food_type}
-                  {assignModal.approx_kg ? ` · ${assignModal.approx_kg} people` : ''}
+                  {assignModal.approx_kg ? ` · ${Math.round(Number(assignModal.approx_kg))} people` : ''}
                 </p>
               </div>
             </div>
@@ -1487,7 +1487,7 @@ ${req.driver_name?`<div class="sec"><div class="sec-title">Driver</div><div clas
 
                 {/* Thank-you WhatsApp — shown when delivered */}
                 {(req.status === 'delivered' || req.status === 'closed') && (() => {
-                  const kg = req.approx_kg ? ` serving approximately ${req.approx_kg} people` : '';
+                  const kg = req.approx_kg ? ` serving approximately ${Math.round(Number(req.approx_kg))} people` : '';
                   const msg = `Dear ${req.donor_name},\n\nThank you so much for your generous donation of ${req.food_type}${kg}! 🙏\n\nYour surplus food has reached families in need today through Rajyash Foundation. Every meal you give changes a life.\n\nTrack your impact: https://rajyash.vercel.app/track?id=RJ-${String(req.id).padStart(5,'0')}\n\n— Team Rajyash`;
                   const waUrl = `https://wa.me/${(req.donor_phone||'').replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`;
                   return (
